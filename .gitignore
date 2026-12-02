@@ -1,0 +1,37 @@
+# Maven and Quarkus generated output
+**/target/
+**/.quarkus/
+*.class
+*.log
+hs_err_pid*.log
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+**/application-local.properties
+
+# IDEs and editors
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+nb-configuration.xml
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*.orig
+*.rej
+*~
