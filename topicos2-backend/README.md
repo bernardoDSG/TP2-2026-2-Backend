@@ -22,6 +22,9 @@ No PowerShell, na pasta `topicos2-backend`, inicie o armazenamento:
 .\start-storage.ps1
 ```
 
+Se o Windows bloquear a execução de `.ps1`, consulte a seção
+[sobre política de execução no guia](../docs/COMO_EXECUTAR_PROJETO.md#se-o-windows-bloquear-scripts-powershell).
+
 Na primeira execução, o script baixa o SeaweedFS 4.54 do repositório oficial,
 valida o SHA-256 e inicia o serviço. O executável e os dados ficam em
 `%LOCALAPPDATA%\SeaweedFS`, fora do repositório. Mantenha esse terminal aberto

@@ -8,7 +8,14 @@ $AdminEmail = $AdminEmail.Trim().ToLowerInvariant()
 
 function Convert-JsonOutput([string[]]$lines) {
     $jsonText = $lines -join [Environment]::NewLine
-    return ConvertFrom-Json -InputObject $jsonText
+    $result = ConvertFrom-Json -InputObject $jsonText
+    if ($result -is [array]) {
+        foreach ($item in $result) {
+            Write-Output $item
+        }
+    } else {
+        $result
+    }
 }
 
 function Convert-SecureStringToPlainText([System.Security.SecureString]$secureString) {

@@ -20,6 +20,58 @@ devem ser executados dentro das respectivas pastas: `topicos2-backend` (a que
 contém `mvnw.cmd` no Windows e `mvnw` no macOS) e `frontend-tp2` (a que contém
 `package.json`).
 
+### Se o Windows bloquear scripts PowerShell
+
+Os scripts do Keycloak e o script do SeaweedFS são arquivos `.ps1`. Primeiro
+verifique qual política está ativa:
+
+```powershell
+Get-ExecutionPolicy -List
+```
+
+Se `MachinePolicy` ou `UserPolicy` estiver definido, a execução é controlada por
+uma política da organização. Não tente contorná-la: solicite à equipe de TI uma
+forma aprovada de executar os scripts (por exemplo, uma versão assinada ou
+autorizada). `-ExecutionPolicy Bypass` não substitui nem sobrepõe essas políticas
+e também não contorna bloqueios do AppLocker ou do Windows Defender Application
+Control (WDAC).
+
+Se não houver política da organização aplicada e o bloqueio for apenas a
+política local do PowerShell, há duas opções temporárias. Na própria janela do
+PowerShell, permita os scripts somente até fechar essa janela:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Depois execute os comandos normais deste guia. Ou, no Prompt de Comando (`cmd`),
+inicie um script em um processo PowerShell separado:
+
+```bat
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\start-storage.ps1"
+```
+
+Para o Keycloak, use `start-keycloak.ps1` no lugar de `start-storage.ps1`;
+defina também a pasta onde o Keycloak foi extraído:
+
+```cmd
+set "KEYCLOAK_HOME=C:\caminho\para\keycloak"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\start-keycloak.ps1"
+```
+
+Para a configuração inicial, execute em outro Prompt de Comando, novamente na
+pasta `topicos2-backend`:
+
+```cmd
+set "KEYCLOAK_HOME=C:\caminho\para\keycloak"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\configure-keycloak.ps1" -AdminEmail "admin@exemplo.com"
+```
+
+Execute o comando do SeaweedFS também na pasta `topicos2-backend`. A opção por
+processo não altera a política permanentemente; ao abrir outra janela, será
+necessário repeti-la. Se o computador for gerenciado e a organização bloquear a
+execução, use o procedimento aprovado pela TI.
+
 ## 2. Configure o banco de dados
 
 O backend espera PostgreSQL em `localhost:5432`, com:
@@ -55,7 +107,8 @@ $env:KEYCLOAK_HOME = "C:\caminho\para\keycloak"
 ```
 
 Se o PowerShell bloquear a execução do script, permita-a somente na janela
-atual e tente novamente:
+atual (consulte [Se o Windows bloquear scripts PowerShell](#se-o-windows-bloquear-scripts-powershell))
+e tente novamente:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -110,7 +163,9 @@ terminal enquanto estiver usando o site. O endpoint S3 é
 `http://localhost:8333`.
 
 Se o PowerShell informar que a execução de scripts está bloqueada, permita a
-execução somente nessa janela e tente novamente:
+execução somente nessa janela (consulte
+[Se o Windows bloquear scripts PowerShell](#se-o-windows-bloquear-scripts-powershell))
+e tente novamente:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
