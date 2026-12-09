@@ -1,7 +1,9 @@
 package br.unitins;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -60,16 +62,43 @@ class CompraPersistenceServiceTest {
 
     @Test
     @TestTransaction
-    void customerPurchaseHistoryOnlyIncludesTheirOwnOrders() {
-        Carro firstCar = carroRepository.find("nome", "Corolla").firstResult();
-        Carro secondCar = carroRepository.find("nome", "Civic").firstResult();
-        Compra firstPurchase = compraService.reservar(firstCar.getId(), "cliente-a", "a@example.com");
-        compraService.reservar(secondCar.getId(), "cliente-b", "b@example.com");
+    void customerHistoryIncludesAllStatusesButOnlyTheirOwnReservations() {
+        Carro paidCar = carroRepository.find("nome", "Corolla").firstResult();
+        Carro cancelledCar = carroRepository.find("nome", "Onix").firstResult();
+        Carro anotherCustomerCar = carroRepository.find("nome", "Civic").firstResult();
+        Compra paid = compraService.reservar(paidCar.getId(), "cliente-a", "a@example.com");
+        compraService.confirmar(paid.getId(), "admin-teste");
+        Compra cancelled = compraService.reservar(cancelledCar.getId(), "cliente-a", "a@example.com");
+        compraService.cancelar(cancelled.getId(), "admin-teste");
+        compraService.reservar(anotherCustomerCar.getId(), "cliente-b", "b@example.com");
 
         List<Compra> purchases = compraService.listarDoComprador("cliente-a");
 
-        assertEquals(1, purchases.size());
-        assertEquals(firstPurchase.getId(), purchases.getFirst().getId());
-        assertEquals("cliente-a", purchases.getFirst().getCompradorSubject());
+        assertEquals(2, purchases.size());
+        assertTrue(purchases.stream().anyMatch(compra -> compra.getStatus() == StatusCompra.PAGA));
+        assertTrue(purchases.stream().anyMatch(compra -> compra.getStatus() == StatusCompra.CANCELADA));
+        assertTrue(purchases.stream().allMatch(compra -> compra.getCompradorSubject().equals("cliente-a")));
+    }
+
+    @Test
+    @TestTransaction
+    void administrationReservationsIncludePendingAndPaidButExcludeCancelled() {
+        Carro paidCar = carroRepository.find("nome", "Corolla").firstResult();
+        Carro pendingCar = carroRepository.find("nome", "Civic").firstResult();
+        Carro cancelledCar = carroRepository.find("nome", "Onix").firstResult();
+
+        Compra paid = compraService.reservar(paidCar.getId(), "cliente-pago", "pago@example.com");
+        compraService.confirmar(paid.getId(), "admin-teste");
+        Compra pending = compraService.reservar(pendingCar.getId(), "cliente-pendente", "pendente@example.com");
+        Compra cancelled = compraService.reservar(cancelledCar.getId(), "cliente-cancelado", "cancelado@example.com");
+        compraService.cancelar(cancelled.getId(), "admin-teste");
+
+        List<Compra> reservations = compraService.listarParaAdministracao();
+
+        assertTrue(reservations.stream().anyMatch(compra -> compra.getId().equals(paid.getId())
+                && compra.getStatus() == StatusCompra.PAGA));
+        assertTrue(reservations.stream().anyMatch(compra -> compra.getId().equals(pending.getId())
+                && compra.getStatus() == StatusCompra.AGUARDANDO_PAGAMENTO));
+        assertFalse(reservations.stream().anyMatch(compra -> compra.getId().equals(cancelled.getId())));
     }
 }

@@ -40,9 +40,9 @@ class CompraResourceTest {
     }
 
     @Test
-    void pendingPurchaseListRequiresAdministrator() {
+    void administrationReservationListRequiresAdministrator() {
         given()
-                .when().get("/compras/pendentes")
+                .when().get("/compras/admin")
                 .then().statusCode(401);
     }
 
@@ -71,10 +71,18 @@ class CompraResourceTest {
 
     @Test
     @io.quarkus.test.security.TestSecurity(user = "cliente", roles = "CLIENTE")
-    void customersCannotListPendingPurchases() {
+    void customersCannotListAdministrationReservations() {
         given()
-                .when().get("/compras/pendentes")
+                .when().get("/compras/admin")
                 .then().statusCode(403);
+    }
+
+    @Test
+    @io.quarkus.test.security.TestSecurity(user = "admin", roles = "ADMIN")
+    void administratorsCanListReservations() {
+        given()
+                .when().get("/compras/admin")
+                .then().statusCode(200);
     }
 
     @Test

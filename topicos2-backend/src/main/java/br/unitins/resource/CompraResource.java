@@ -58,10 +58,10 @@ public class CompraResource {
     }
 
     @GET
-    @Path("/pendentes")
+    @Path("/admin")
     @RolesAllowed("ADMIN")
-    public Response listarPendentes() {
-        return Response.ok(compraService.listarPendentes())
+    public Response listarParaAdministracao() {
+        return Response.ok(compraService.listarParaAdministracao())
                 .header("Cache-Control", "no-store")
                 .build();
     }

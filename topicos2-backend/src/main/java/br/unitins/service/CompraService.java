@@ -8,7 +8,7 @@ public interface CompraService {
     CompraResponseDTO criar(Long carroId, String compradorSubject, String compradorEmail);
     CompraResponseDTO buscar(Long id, String compradorSubject, boolean administrador);
     List<CompraClienteResponseDTO> listarDoComprador(String compradorSubject);
-    List<CompraAdminResponseDTO> listarPendentes();
+    List<CompraAdminResponseDTO> listarParaAdministracao();
     CompraAdminResponseDTO confirmar(Long id, String administradorSubject);
     CompraAdminResponseDTO cancelar(Long id, String administradorSubject);
 }

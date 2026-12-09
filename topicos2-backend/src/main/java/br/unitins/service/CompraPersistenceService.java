@@ -95,8 +95,11 @@ public class CompraPersistenceService {
     }
 
     @Transactional
-    public java.util.List<Compra> listarPendentes() {
-        return compraRepository.list("status = ?1 order by criadaEm asc", StatusCompra.AGUARDANDO_PAGAMENTO);
+    public java.util.List<Compra> listarParaAdministracao() {
+        return compraRepository.list(
+                "status = ?1 or status = ?2 order by criadaEm asc",
+                StatusCompra.AGUARDANDO_PAGAMENTO,
+                StatusCompra.PAGA);
     }
 
     @Transactional

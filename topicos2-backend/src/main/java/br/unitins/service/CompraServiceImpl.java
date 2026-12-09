@@ -42,8 +42,8 @@ public class CompraServiceImpl implements CompraService {
 
     @Override
     @Transactional
-    public List<CompraAdminResponseDTO> listarPendentes() {
-        return persistenceService.listarPendentes().stream()
+    public List<CompraAdminResponseDTO> listarParaAdministracao() {
+        return persistenceService.listarParaAdministracao().stream()
                 .map(CompraAdminResponseDTO::valueOf)
                 .toList();
     }
