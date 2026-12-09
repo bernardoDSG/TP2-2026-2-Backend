@@ -12,6 +12,7 @@ import br.unitins.service.CarroService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -96,7 +97,7 @@ public class CarroResource {
     }
 
     @POST
-    public CarroResponseDTO create(CarroRequestDTO dto) {
+    public CarroResponseDTO create(@Valid CarroRequestDTO dto) {
         return CarroResponseDTO.valueOf(carroService.create(dto));
     }
 
@@ -161,7 +162,7 @@ public class CarroResource {
 
     @PUT
     @Path("/{id}")
-    public void update(@PathParam("id") Long id, CarroRequestDTO dto) {
+    public void update(@PathParam("id") Long id, @Valid CarroRequestDTO dto) {
         carroService.update(id, dto);
     }
 

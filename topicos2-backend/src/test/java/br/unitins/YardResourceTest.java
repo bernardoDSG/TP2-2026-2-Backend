@@ -36,7 +36,8 @@ class YardResourceTest {
                         "StatusUsoId", 1,
                         "corId", ((Number) sampleCar.get("corId")).longValue(),
                         "marcaId", ((Number) sampleCar.get("marcaId")).longValue(),
-                        "categoriaId", ((Number) sampleCar.get("categoriaId")).longValue()))
+                        "categoriaId", ((Number) sampleCar.get("categoriaId")).longValue(),
+                        "preco", 1.00))
                 .when().post("/carros")
                 .then().statusCode(200)
                 .extract().path("id");

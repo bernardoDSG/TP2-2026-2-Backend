@@ -6,10 +6,25 @@ skinparam classAttributeIconSize 0
 class Carro <<Entity>> {
   nome : String
   statusUso : StatusUso
+  preco : BigDecimal
+  statusVenda : StatusVenda
   possuiImagem : boolean
   cor : Cor
   marca : Marca
   categoria : Categoria
+}
+
+class Compra <<Entity>> {
+  compradorSubject : String
+  compradorEmail : String
+  valor : BigDecimal
+  status : StatusCompra
+  pixTxid : String
+  pixCopiaECola : String
+  criadaEm : Instant
+  revisadaEm : Instant
+  revisadaPor : String
+  carro : Carro
 }
 
 class CarroImagem <<Entity>> {
@@ -77,6 +92,18 @@ enum StatusUso {
   NOME : String
 }
 
+enum StatusVenda {
+  DISPONIVEL
+  RESERVADO
+  VENDIDO
+}
+
+enum StatusCompra {
+  AGUARDANDO_PAGAMENTO
+  PAGA
+  CANCELADA
+}
+
 enum TipoVaga {
   NORMAL
   COBERTA
@@ -101,6 +128,7 @@ class Vaga <<Entity>> {
 }
 
 DefaultEntity <|-- Carro
+DefaultEntity <|-- Compra
 DefaultEntity <|-- CarroImagem
 DefaultEntity <|-- Categoria
 DefaultEntity <|-- Cliente
@@ -122,16 +150,29 @@ Municipio "0..*" --> "1" Estado : estado
 Setor "1" -- "0..*" Vaga : vagas
 Vaga "0..1" --> "0..1" Carro : ocupação
 Carro ..> StatusUso
+Carro ..> StatusVenda
+Compra "0..*" --> "1" Carro : veículo comprado
+Compra ..> StatusCompra
 Cor ..> Tonalidade
 Vaga ..> TipoVaga
 
 note right of DefaultEntity
   Chave primária gerada por IDENTITY.
 end note
-note "Identidades, credenciais e papeis ficam no Keycloak. Tokens de sessao ficam em cookies HttpOnly do backend; o banco do e-commerce nao armazena senhas nem tokens." as AuthNote
+note "Credenciais e papeis ficam no Keycloak. Tokens de sessao ficam em cookies HttpOnly do backend; compras guardam somente a referencia sub e o e-mail do comprador, nunca senhas ou tokens." as AuthNote
 note right of CarroImagem
   objectKey referencia um objeto no armazenamento S3.
   contentType descreve o tipo de mídia do objeto.
   carro_id é obrigatório e único.
+end note
+note right of Compra
+  compradorSubject referencia o sub do Keycloak;
+  o banco do e-commerce não armazena credenciais de pagamento.
+  valor é o preço congelado no momento da compra.
+  pixTxid identifica o BR Code estático da compra.
+  revisadaPor e revisadaEm auditam a confirmação/cancelamento
+  administrativo após conferência manual do extrato.
+  Código Pix acessível apenas ao comprador autenticado ou ADMIN;
+  o QR não expira nem pode ser revogado.
 end note
 @enduml

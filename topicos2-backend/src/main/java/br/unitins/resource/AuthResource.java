@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import br.unitins.dto.CadastroUsuarioRequestDTO;
 import br.unitins.dto.LoginRequestDTO;
 import br.unitins.dto.UsuarioAutenticadoResponseDTO;
@@ -74,12 +75,15 @@ public class AuthResource {
             throw new NotAuthorizedException("Sessão não autenticada.");
         }
 
-        String username = identity.getPrincipal().getName();
+        String username = claim("preferred_username");
+        if (username == null || username.isBlank()) {
+            username = identity.getPrincipal().getName();
+        }
         return new UsuarioAutenticadoResponseDTO(
-                identity.getAttribute("sub"),
+                claim("sub"),
                 username,
-                identity.getAttribute("name"),
-                identity.getAttribute("email"),
+                claim("name"),
+                claim("email"),
                 Set.copyOf(new TreeSet<>(identity.getRoles())));
     }
 
@@ -124,5 +128,15 @@ public class AuthResource {
     private String sessionCookie(String name, String value, long maxAge) {
         return name + "=" + value + "; Max-Age=" + Math.max(0L, maxAge)
                 + "; Path=/; HttpOnly; SameSite=Strict" + (secureCookies ? "; Secure" : "");
+    }
+
+    private String claim(String name) {
+        if (identity.getPrincipal() instanceof JsonWebToken token) {
+            String value = token.getClaim(name);
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return identity.getAttribute(name);
     }
 }

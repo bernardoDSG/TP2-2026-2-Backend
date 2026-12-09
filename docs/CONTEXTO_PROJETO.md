@@ -1,6 +1,6 @@
 # Contexto do projeto
 
-O TP2-2026-2-Backend é a API de um sistema de gestão de veículos. Ela mantém o catálogo de carros, identifica sua posição no pátio por setor e vaga e cadastra clientes com seus endereços. O modelo atual não vincula clientes a carros. O módulo Maven fica em `topicos2-backend/`.
+O TP2-2026-2-Backend é a API de um sistema de gestão de veículos. Ela mantém o catálogo de carros, identifica sua posição no pátio por setor e vaga, cadastra clientes com seus endereços e registra compras de veículos com Pix estático e confirmação administrativa manual. O comprador é associado à compra pelo `subject` do Keycloak; não há vínculo automático com o cadastro administrativo de `Cliente`. O módulo Maven fica em `topicos2-backend/`.
 
 ## Stack e organização
 
@@ -10,25 +10,29 @@ O TP2-2026-2-Backend é a API de um sistema de gestão de veículos. Ela mantém
 | API | Quarkus REST com Jakarta REST, Jackson para JSON e SmallRye OpenAPI para a descrição HTTP. |
 | Identidade e acesso | O Angular envia credenciais à API Quarkus, que autentica no Keycloak por OIDC Direct Access Grant. O backend mantém access/refresh tokens em cookies HttpOnly e valida o access token via Quarkus OIDC; Angular não recebe tokens nem chama o Keycloak. |
 | Aplicação | CDI (Quarkus Arc) injeta serviços e repositórios. Hibernate Validator valida os DTOs anotados. |
-| Persistência | PostgreSQL via JDBC, Hibernate ORM/JPA e repositórios Panache. Imagens ficam em armazenamento de objetos compatível com S3; operações de escrita no banco ficam em serviços transacionais. |
+| Persistência | PostgreSQL via JDBC, Hibernate ORM/JPA e repositórios Panache. Compras registram preço congelado, reserva, TXID Pix e auditoria da revisão manual; imagens ficam em armazenamento de objetos compatível com S3. Escritas no banco ficam em serviços transacionais. |
+| Pagamentos | O backend monta um BR Code Pix estático com a chave do recebedor configurada localmente. O Angular gera a imagem QR a partir do código copia e cola. Um administrador confere o crédito no extrato Nubank e confirma a compra; não há API, webhook ou confirmação automática. |
 | Testes e distribuição | Quarkus JUnit e REST Assured exercitam a API. O módulo inclui Dockerfiles para JVM e executáveis nativos. |
 
-Em [br/unitins](../topicos2-backend/src/main/java/br/unitins), `resource/` define rotas e converte resultados em DTOs, `dto/` define os contratos de entrada e saída, `service/` implementa os casos de uso, `repository/` concentra o acesso ao banco e `model/` contém entidades, enums e o conversor JPA de status de uso. Todos os registros persistentes herdam a chave numérica de `DefaultEntity`. A imagem fica em tabela própria e é servida por uma rota binária. Assim, as listagens podem informar sua URL sem carregar os bytes.
+Em [br/unitins](../topicos2-backend/src/main/java/br/unitins), `resource/` define rotas e converte resultados em DTOs, `dto/` define os contratos de entrada e saída, `service/` implementa os casos de uso, `repository/` concentra o acesso ao banco e `model/` contém entidades e enums. Todos os registros persistentes herdam a chave numérica de `DefaultEntity`. A imagem fica em tabela própria e é servida por uma rota binária; a cobrança Pix é criada e consultada pelo serviço do backend, sem expor o access token ao navegador.
 
 ## Estado atual
 
 | Área | Implementado |
 | --- | --- |
 | Catálogo | Cadastro, edição, consulta e exclusão de carros, marcas, categorias e cores. Há filtros, paginação, consulta de status de uso e envio, leitura, download e remoção de imagens de carro em armazenamento S3. |
+| Compra e pagamento | Carros têm preço e situação comercial. Clientes autenticados reservam um veículo e recebem QR Pix estático e código copia e cola, com valor e TXID específicos da compra; a área do cliente também lista o histórico de seus próprios pedidos. A confirmação é exclusiva de `ADMIN` após conferência do extrato; confirmar marca o carro como vendido, cancelar libera a reserva. Como o QR estático não expira nem pode ser revogado, cancelamentos e eventuais pagamentos tardios exigem tratamento manual. |
 | Pátio | Cadastro de setores com dimensões de grade e de vagas com coordenadas. A API permite associar e liberar carros e verifica conflitos de ocupação. |
 | Clientes e território | Cadastro de clientes com validação de CPF e endereços aninhados. Estados, municípios e endereços também têm rotas próprias. |
-| Autenticação e autorização | Cadastro e login pela interface do projeto, consulta/renovação da sessão e logout via backend no Keycloak; papéis `ADMIN` e `CLIENTE`. A administração da API exige `ADMIN`; leituras públicas do catálogo permanecem disponíveis. Senhas, tokens e identidades não são persistidos no banco do e-commerce. |
-| Dados de exemplo | [import.sql](../topicos2-backend/src/main/resources/import.sql) popula os três domínios. Na inicialização, o serviço de imagens procura dez modelos pelo nome e associa o PNG ao primeiro carro correspondente que encontrar, se esse carro ainda não tiver imagem. |
-| Testes existentes | [Suíte HTTP](../topicos2-backend/src/test/java/br/unitins) com testes de catálogo, clientes, endereços, divisão territorial e pátio. |
+| Autenticação e autorização | Cadastro e login pela interface do projeto, consulta/renovação da sessão e logout via backend no Keycloak; papéis `ADMIN` e `CLIENTE`. A administração da API exige `ADMIN`; leituras públicas do catálogo permanecem disponíveis. Senhas e tokens não são persistidos no banco; compras mantêm apenas o `sub` e o e-mail do comprador como referência. |
+| Dados de exemplo | [import.sql](../topicos2-backend/src/main/resources/import.sql) popula os domínios e cadastra carros com preço simbólico de R$ 1,00 e situação `DISPONIVEL`. Na inicialização, o serviço de imagens associa os PNGs aos modelos correspondentes. |
+| Testes existentes | [Suíte HTTP](../topicos2-backend/src/test/java/br/unitins) com testes de catálogo, compras, clientes, endereços, divisão territorial e pátio. |
 
 ## Ambiente local e pendências identificadas no código
 
 A [configuração](../topicos2-backend/src/main/resources/application.properties) aponta para PostgreSQL em `localhost:5432/topicos2db`, desativa Dev Services e permite CORS para `http://localhost:4200` por padrão, configurável pela variável `CORS_ORIGINS`. Para executar no Windows, entre em `topicos2-backend/` e use `.\mvnw.cmd quarkus:dev` com JDK 25 e uma base de desenvolvimento descartável. A configuração declara `drop-and-create`, que prevê a recriação do esquema. O armazenamento de objetos local executa SeaweedFS diretamente no Windows, pelo script `topicos2-backend/start-storage.ps1`, sem Docker; seus dados ficam em `%LOCALAPPDATA%\SeaweedFS`.
+
+O catálogo e a administração podem ser usados sem dados Pix. Para habilitar o checkout, configure localmente `PIX_RECEIVER_KEY`, `PIX_MERCHANT_NAME` e `PIX_MERCHANT_CITY` no processo do backend. A chave deve pertencer à conta Nubank PJ recebedora. Sem esses dados, apenas o checkout retorna erro explícito; em produção, as três variáveis são obrigatórias. O valor enviado pelo cliente movimenta dinheiro real diretamente para a conta associada à chave Pix. O backend não confirma transferências automaticamente. Consulte o guia de execução antes de testar.
 
 - **Persistência entre execuções.** O repositório não contém migrações versionadas nem configuração de banco exclusiva para testes. Antes de usar dados que precisem ser preservados, definir a estratégia de evolução do esquema e isolar a base de testes.
 - **Validação do catálogo.** Os DTOs de carro, marca, cor e categoria não declaram restrições de entrada. O tratamento de IDs inválidos e registros ausentes também varia entre serviços. O serviço de carros valida o status e os vínculos no cadastro e na edição e sinaliza carro ausente na consulta e na edição. A atualização de cor ainda pode terminar silenciosamente quando o ID não existe.

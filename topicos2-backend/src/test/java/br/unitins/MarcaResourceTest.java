@@ -65,7 +65,7 @@ class MarcaResourceTest {
             .contentType(ContentType.JSON)
             .body(Map.of("nome", "Carro da marca de teste", "StatusUsoId", 1,
                     "corId", corId.longValue(), "marcaId", marcaId.longValue(),
-                    "categoriaId", categoriaId.longValue()))
+                    "categoriaId", categoriaId.longValue(), "preco", 1.00))
             .when().post("/carros")
             .then()
             .statusCode(200)

@@ -1,6 +1,7 @@
 package br.unitins.service;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 import br.unitins.dto.CarroImagemResponseDTO;
 import br.unitins.dto.CarroRequestDTO;
@@ -12,6 +13,7 @@ import br.unitins.model.Marca;
 import br.unitins.model.StatusUso;
 import br.unitins.repository.CarroRepository;
 import br.unitins.repository.CarroImagemRepository;
+import br.unitins.repository.CompraRepository;
 import br.unitins.repository.CategoriaRepository;
 import br.unitins.repository.CorRepository;
 import br.unitins.repository.MarcaRepository;
@@ -49,6 +51,9 @@ public class CarroServiceImpl implements CarroService {
 
     @Inject
     VagaRepository vagaRepository;
+
+    @Inject
+    CompraRepository compraRepository;
 
     @Override
     public List<Carro> findAll(Integer page, Integer pageSize) {
@@ -178,6 +183,11 @@ public class CarroServiceImpl implements CarroService {
 
         carro.setNome(dto.nome());
         carro.setStatusUso(status);
+        if (dto.preco() == null || dto.preco().compareTo(BigDecimal.ZERO) <= 0
+                || dto.preco().scale() > 2 || dto.preco().precision() - dto.preco().scale() > 10) {
+            throw new BadRequestException("Informe um preço positivo com até duas casas decimais.");
+        }
+        carro.setPreco(dto.preco());
         carro.setCor(cor);
         carro.setMarca(marca);
         carro.setCategoria(categoria);
@@ -202,13 +212,23 @@ public class CarroServiceImpl implements CarroService {
     @Override
     @Transactional
     public void delete(Long id) {
+        Carro carro = carroRepository.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE)
+                .orElseThrow(() -> new NotFoundException("Carro não encontrado."));
+        if (carro.getStatusVenda() != br.unitins.model.StatusVenda.DISPONIVEL) {
+            throw new jakarta.ws.rs.WebApplicationException(
+                    "Não é possível excluir um carro reservado ou vendido.",
+                    jakarta.ws.rs.core.Response.Status.CONFLICT);
+        }
         if (vagaRepository.count("carro.id", id) > 0) {
             throw new jakarta.ws.rs.WebApplicationException(
                     "Remova o carro da vaga antes de excluí-lo.",
                     jakarta.ws.rs.core.Response.Status.CONFLICT);
         }
-        Carro carro = carroRepository.findByIdOptional(id)
-                .orElseThrow(() -> new NotFoundException("Carro não encontrado."));
+        if (compraRepository.count("carro.id", id) > 0) {
+            throw new jakarta.ws.rs.WebApplicationException(
+                    "Não é possível excluir um carro com histórico de compras.",
+                    jakarta.ws.rs.core.Response.Status.CONFLICT);
+        }
         CarroImagem imagem = carroImagemRepository.find("carro.id", id).firstResult();
         if (imagem != null) {
             objectStorageService.deleteObject(imagem.getObjectKey());

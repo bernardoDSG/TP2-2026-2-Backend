@@ -1,5 +1,7 @@
 package br.unitins.dto;
 
+import java.math.BigDecimal;
+
 import br.unitins.model.Carro;
 
 public record CarroResponseDTO(
@@ -15,7 +17,9 @@ public record CarroResponseDTO(
     Long corId,
     String corNome,
     String tonalidade,
-    String imagemUrl
+    String imagemUrl,
+    BigDecimal preco,
+    String statusVenda
 ) {
 
     public static CarroResponseDTO valueOf(Carro carro) {
@@ -32,6 +36,8 @@ public record CarroResponseDTO(
                 carro.getCor().getId(),
                 carro.getCor().getNome(),
                 carro.getCor().getTonalidade().getNOME(),
-                carro.isPossuiImagem() ? "/carros/" + carro.getId() + "/imagem" : null);
+                carro.isPossuiImagem() ? "/carros/" + carro.getId() + "/imagem" : null,
+                carro.getPreco(),
+                carro.getStatusVenda().name());
     }
 }

@@ -36,26 +36,26 @@ insert into categoria (nome) values ('Sedan');
 insert into categoria (nome) values ('Hatch');
 insert into categoria (nome) values ('SUV');
 
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Corolla', 1, (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Toyota'), (select id from categoria where nome = 'Sedan'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Civic', 2, (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Honda'), (select id from categoria where nome = 'Sedan'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Gol', 2, (select id from cor where nome = 'Branco'), (select id from marca where nome = 'Volkswagen'), (select id from categoria where nome = 'Hatch'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Onix', 1, (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Chevrolet'), (select id from categoria where nome = 'Hatch'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('HB20', 2, (select id from cor where nome = 'Cinza'), (select id from marca where nome = 'Hyundai'), (select id from categoria where nome = 'Hatch'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Argo', 1, (select id from cor where nome = 'Azul'), (select id from marca where nome = 'Fiat'), (select id from categoria where nome = 'Hatch'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Renegade', 2, (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Jeep'), (select id from categoria where nome = 'SUV'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Ka', 2, (select id from cor where nome = 'Branco'), (select id from marca where nome = 'Ford'), (select id from categoria where nome = 'Hatch'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Kicks', 1, (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Nissan'), (select id from categoria where nome = 'SUV'));
-insert into carro (nome, statususo, cor_id, marca_id, categoria_id)
-values ('Kwid', 2, (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Renault'), (select id from categoria where nome = 'Hatch'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Corolla', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Toyota'), (select id from categoria where nome = 'Sedan'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Civic', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Honda'), (select id from categoria where nome = 'Sedan'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Gol', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Branco'), (select id from marca where nome = 'Volkswagen'), (select id from categoria where nome = 'Hatch'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Onix', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Chevrolet'), (select id from categoria where nome = 'Hatch'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('HB20', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Cinza'), (select id from marca where nome = 'Hyundai'), (select id from categoria where nome = 'Hatch'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Argo', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Azul'), (select id from marca where nome = 'Fiat'), (select id from categoria where nome = 'Hatch'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Renegade', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Jeep'), (select id from categoria where nome = 'SUV'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Ka', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Branco'), (select id from marca where nome = 'Ford'), (select id from categoria where nome = 'Hatch'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Kicks', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Nissan'), (select id from categoria where nome = 'SUV'));
+insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+values ('Kwid', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Renault'), (select id from categoria where nome = 'Hatch'));
 
 insert into setor (nome, linhas, colunas) values ('Setor A', 3, 4);
 insert into setor (nome, linhas, colunas) values ('Setor B', 3, 4);

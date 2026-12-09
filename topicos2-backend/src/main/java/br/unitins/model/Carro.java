@@ -1,7 +1,11 @@
 package br.unitins.model;
 
-import jakarta.persistence.Entity;
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
@@ -10,6 +14,13 @@ public class Carro extends DefaultEntity{
     private String nome;
 
     private StatusUso statusUso;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal preco;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_venda", nullable = false, length = 20)
+    private StatusVenda statusVenda = StatusVenda.DISPONIVEL;
 
     @Column(name = "possui_imagem", nullable = false, columnDefinition = "boolean default false")
     private boolean possuiImagem;
@@ -40,6 +51,22 @@ public class Carro extends DefaultEntity{
 
     public void setStatusUso(StatusUso statusUso) {
         this.statusUso = statusUso;
+    }
+
+    public BigDecimal getPreco() {
+        return preco;
+    }
+
+    public void setPreco(BigDecimal preco) {
+        this.preco = preco;
+    }
+
+    public StatusVenda getStatusVenda() {
+        return statusVenda;
+    }
+
+    public void setStatusVenda(StatusVenda statusVenda) {
+        this.statusVenda = statusVenda;
     }
 
     public boolean isPossuiImagem() {

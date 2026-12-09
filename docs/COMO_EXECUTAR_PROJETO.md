@@ -1,8 +1,11 @@
 # Como executar o projeto
 
 Este tutorial explica como executar o frontend e o backend no Windows ou no
-macOS, sem Docker. Não é necessário criar conta em um serviço de nuvem nem
-cadastrar forma de pagamento.
+macOS, sem Docker. O catálogo e a administração funcionam sem conta de pagamento.
+O checkout usa um BR Code Pix estático gerado localmente; o pagamento vai
+diretamente à chave Pix Nubank PJ configurada no backend. A confirmação é
+manual por um administrador após conferir o extrato bancário. Não há API ou
+confirmação automática do Nubank.
 
 ## 1. Pré-requisitos
 
@@ -174,7 +177,37 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## 5. Inicie o backend
 
-Abra um segundo PowerShell na mesma pasta `topicos2-backend` e execute:
+Abra um segundo PowerShell na pasta `topicos2-backend`. Para habilitar compras
+Pix, configure a chave recebedora Nubank PJ e os dados de identificação
+mostrados ao pagador. A chave é mantida somente na variável de ambiente dessa
+janela/processo:
+
+```powershell
+$securePixKey = Read-Host "Chave Pix da conta Nubank PJ" -AsSecureString
+$pixKeyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePixKey)
+try {
+  $env:PIX_RECEIVER_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pixKeyPointer)
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pixKeyPointer)
+}
+$env:PIX_MERCHANT_NAME = Read-Host "Nome do recebedor (até 25 caracteres)"
+$env:PIX_MERCHANT_CITY = Read-Host "Cidade do recebedor (até 15 caracteres)"
+```
+
+Use uma chave Pix pertencente à conta autorizada pelo titular. Não envie a chave
+por chat nem a versione. O nome e a cidade devem corresponder ao recebedor e
+respeitar os limites do BR Code. Sem as variáveis, o catálogo continua
+disponível, mas o checkout retorna erro explícito. Os dados iniciais do catálogo
+têm preço simbólico de R$ 1,00; ao pagar, há transferência real e não existe
+ambiente de teste. Confirme o valor e a autorização do titular antes de pagar.
+
+O QR Pix estático não expira nem pode ser revogado. O administrador deve
+verificar o crédito no extrato Nubank PJ antes de confirmar a compra na tela
+“Compras Pix”; não aceite comprovantes como prova. Ao cancelar uma reserva,
+avise o cliente para não pagar o QR antigo. Transferências tardias ou
+acidentais precisam de tratamento manual.
+
+Em seguida, carregue o segredo do Keycloak e inicie a API:
 
 ```powershell
 $env:KEYCLOAK_CLIENT_SECRET = [System.IO.File]::ReadAllText(

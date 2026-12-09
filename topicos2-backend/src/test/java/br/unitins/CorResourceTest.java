@@ -52,7 +52,7 @@ class CorResourceTest {
             .contentType(ContentType.JSON)
             .body(Map.of("nome", "Carro temporario para exclusao", "StatusUsoId", 1,
                     "corId", colorId.longValue(), "marcaId", carBrandId.longValue(),
-                    "categoriaId", categoriaId.longValue()))
+                    "categoriaId", categoriaId.longValue(), "preco", 1.00))
             .when().post("/carros")
             .then()
             .statusCode(200)

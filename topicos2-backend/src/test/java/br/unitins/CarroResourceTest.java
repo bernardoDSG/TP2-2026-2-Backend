@@ -30,6 +30,7 @@ class CarroResourceTest {
         payload.put("corId", 1);
         payload.put("marcaId", 1);
         payload.put("categoriaId", 1);
+        payload.put("preco", 1.00);
         String id = given().contentType(ContentType.JSON).body(payload).post("/carros")
                 .then().statusCode(200).extract().path("id").toString();
         try {
@@ -104,7 +105,8 @@ class CarroResourceTest {
                 "StatusUsoId", 1,
                 "corId", corId.longValue(),
                 "marcaId", marcaId.longValue(),
-                "categoriaId", categoriaId.longValue()))
+                "categoriaId", categoriaId.longValue(),
+                "preco", 1.00))
             .when().post("/carros")
             .then()
             .statusCode(200)
@@ -141,6 +143,8 @@ class CarroResourceTest {
             .body("nomeCarro", is("Modelo para teste de resposta"))
             .body("statusUso", is("SEMINOVO"))
             .body("statusUsoId", is(1))
+            .body("preco", is(1.0f))
+            .body("statusVenda", is("DISPONIVEL"))
             .body("marcaId", is(marcaId.intValue()))
             .body("marcaNome", is("Marca para teste de resposta"))
             .body("categoriaId", is(categoriaId.intValue()))
@@ -157,7 +161,8 @@ class CarroResourceTest {
                 "StatusUsoId", 2,
                 "corId", corId.longValue(),
                 "marcaId", marcaId.longValue(),
-                "categoriaId", categoriaId.longValue()))
+                "categoriaId", categoriaId.longValue(),
+                "preco", 1.00))
             .when().put("/carros/" + carId)
             .then()
             .statusCode(204);
@@ -226,5 +231,27 @@ class CarroResourceTest {
             .when().delete("/categorias/" + categoriaId)
             .then()
             .statusCode(204);
+    }
+
+    @Test
+    void requiresPositivePriceWithAtMostTwoDecimalPlaces() {
+        var payload = new java.util.HashMap<String, Object>();
+        payload.put("nome", "Preço inválido");
+        payload.put("StatusUsoId", 1);
+        payload.put("corId", 1);
+        payload.put("marcaId", 1);
+        payload.put("categoriaId", 1);
+
+        for (Object invalidPrice : List.of(0, -1, 1.001)) {
+            payload.put("preco", invalidPrice);
+            given().contentType(ContentType.JSON).body(payload).post("/carros").then().statusCode(400);
+        }
+        payload.put("preco", 1.00);
+        Number carId = given().contentType(ContentType.JSON).body(payload).post("/carros")
+                .then().statusCode(200)
+                .body("preco", is(1.0f))
+                .body("statusVenda", is("DISPONIVEL"))
+                .extract().path("id");
+        given().delete("/carros/" + carId).then().statusCode(204);
     }
 }
