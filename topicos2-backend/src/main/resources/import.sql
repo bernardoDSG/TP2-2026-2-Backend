@@ -41,17 +41,11 @@ values ('Corolla', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prat
 insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('Civic', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Honda'), (select id from categoria where nome = 'Sedan'));
 insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('Gol', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Branco'), (select id from marca where nome = 'Volkswagen'), (select id from categoria where nome = 'Hatch'));
-insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('Onix', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Chevrolet'), (select id from categoria where nome = 'Hatch'));
 insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('HB20', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Cinza'), (select id from marca where nome = 'Hyundai'), (select id from categoria where nome = 'Hatch'));
 insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('Argo', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Azul'), (select id from marca where nome = 'Fiat'), (select id from categoria where nome = 'Hatch'));
-insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('Renegade', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Jeep'), (select id from categoria where nome = 'SUV'));
-insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('Ka', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Branco'), (select id from marca where nome = 'Ford'), (select id from categoria where nome = 'Hatch'));
 insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('Kicks', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Nissan'), (select id from categoria where nome = 'SUV'));
 insert into carro (nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
@@ -66,7 +60,7 @@ values ('A-01', 1, 1, 'NORMAL', (select id from setor where nome = 'Setor A'), (
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
 values ('A-02', 1, 2, 'COBERTA', (select id from setor where nome = 'Setor A'), (select id from carro where nome = 'Civic'));
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
-values ('A-03', 1, 3, 'NORMAL', (select id from setor where nome = 'Setor A'), (select id from carro where nome = 'Gol'));
+values ('A-03', 1, 3, 'NORMAL', (select id from setor where nome = 'Setor A'), null);
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
 values ('A-04', 1, 4, 'PREFERENCIAL', (select id from setor where nome = 'Setor A'), (select id from carro where nome = 'Onix'));
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
@@ -91,9 +85,9 @@ values ('B-01', 1, 1, 'NORMAL', (select id from setor where nome = 'Setor B'), (
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
 values ('B-02', 1, 2, 'COBERTA', (select id from setor where nome = 'Setor B'), (select id from carro where nome = 'Argo'));
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
-values ('B-03', 1, 3, 'NORMAL', (select id from setor where nome = 'Setor B'), (select id from carro where nome = 'Renegade'));
+values ('B-03', 1, 3, 'NORMAL', (select id from setor where nome = 'Setor B'), null);
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
-values ('B-04', 1, 4, 'PREFERENCIAL', (select id from setor where nome = 'Setor B'), (select id from carro where nome = 'Ka'));
+values ('B-04', 1, 4, 'PREFERENCIAL', (select id from setor where nome = 'Setor B'), null);
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)
 values ('B-05', 2, 1, 'NORMAL', (select id from setor where nome = 'Setor B'), null);
 insert into vaga (codigo_vaga, linha, coluna, tipo, setor_id, carro_id)

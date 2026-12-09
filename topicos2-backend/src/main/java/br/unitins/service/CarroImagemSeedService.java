@@ -21,13 +21,10 @@ public class CarroImagemSeedService {
             "Argo", "argo.png",
             "Civic", "civic.png",
             "Corolla", "corolla.png",
-            "Gol", "gol.png",
             "HB20", "hb20.png",
-            "Ka", "ka.png",
             "Kicks", "kicks.png",
             "Kwid", "kwid.png",
-            "Onix", "onix.png",
-            "Renegade", "renegade.png");
+            "Onix", "onix.png");
 
     @Inject
     CarroRepository carroRepository;
