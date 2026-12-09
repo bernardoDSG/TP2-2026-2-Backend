@@ -1,5 +1,6 @@
 package br.unitins.resource;
 
+import java.util.Arrays;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -82,9 +83,42 @@ public class AuthResource {
         return new UsuarioAutenticadoResponseDTO(
                 claim("sub"),
                 username,
-                claim("name"),
+                normalizeDisplayName(claim("name"), claim("given_name"), claim("family_name")),
                 claim("email"),
                 Set.copyOf(new TreeSet<>(identity.getRoles())));
+    }
+
+    static String normalizeDisplayName(String name, String givenName, String familyName) {
+        String given = normalizeNamePart(givenName);
+        String family = normalizeNamePart(familyName);
+        if (!given.isEmpty() && !family.isEmpty()) {
+            return given.equalsIgnoreCase(family) ? given : given + " " + family;
+        }
+
+        String normalizedName = normalizeNamePart(name);
+        if (normalizedName.isEmpty()) {
+            return null;
+        }
+
+        String[] parts = normalizedName.split(" ");
+        if (parts.length % 2 == 0) {
+            int half = parts.length / 2;
+            boolean repeated = true;
+            for (int index = 0; index < half; index++) {
+                if (!parts[index].equalsIgnoreCase(parts[index + half])) {
+                    repeated = false;
+                    break;
+                }
+            }
+            if (repeated) {
+                return String.join(" ", Arrays.copyOfRange(parts, 0, half));
+            }
+        }
+        return normalizedName;
+    }
+
+    private static String normalizeNamePart(String name) {
+        return name == null ? "" : name.trim().replaceAll("\\s+", " ");
     }
 
     @POST
