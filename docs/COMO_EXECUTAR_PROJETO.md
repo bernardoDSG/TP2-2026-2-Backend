@@ -63,8 +63,10 @@ em `.env`. Se o usuário da aplicação já existir no volume persistente, o
 bootstrap preserva a senha existente.
 
 Abra `http://localhost` para ver a landing page inicial, com fotos dos veículos
-e transições acionadas pela rolagem. Use **Explorar catálogo** para abrir
-`/carros`; a apresentação também contém links para os detalhes dos carros.
+e transições acionadas pela rolagem. A apresentação destaca até três categorias
+distintas, cada uma com seu texto; preços e status de uso ficam no catálogo.
+Use **Explorar catálogo** para abrir `/carros`; a apresentação também contém
+links para os detalhes dos carros.
 Para conferir a SPA e recarregar uma rota interna, acesse uma página do catálogo
 e atualize o navegador. O healthcheck do backend está em
 `http://localhost/api/q/health/ready`, e o endpoint público do catálogo em
