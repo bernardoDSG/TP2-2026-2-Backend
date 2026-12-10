@@ -1,13 +1,19 @@
 package br.unitins.model;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderBy;
 
 @Entity 
 public class Carro extends DefaultEntity{
@@ -40,6 +46,48 @@ public class Carro extends DefaultEntity{
     @ManyToOne(optional = false)
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
+
+    @Column(length = 160)
+    private String versao;
+
+    @Column(name = "preco_anterior", precision = 12, scale = 2)
+    private BigDecimal precoAnterior;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private TipoCambio cambio;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private TipoCombustivel combustivel;
+
+    @Column(name = "ano_fabricacao")
+    private Integer anoFabricacao;
+
+    @Column(name = "ano_modelo")
+    private Integer anoModelo;
+
+    private Integer quilometragem;
+
+    private Integer portas;
+
+    @Column(name = "consumo_medio_kml", precision = 5, scale = 2)
+    private BigDecimal consumoMedioKmL;
+
+    @Column(length = 160)
+    private String garantia;
+
+    @Column(columnDefinition = "text")
+    private String descricao;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "carro_opcional",
+        joinColumns = @JoinColumn(name = "carro_id"),
+        inverseJoinColumns = @JoinColumn(name = "opcional_id")
+    )
+    @OrderBy("nome ASC")
+    private Set<Opcional> opcionais = new LinkedHashSet<>();
 
     public String getCodigoVeiculo() {
         return codigoVeiculo;
@@ -111,5 +159,101 @@ public class Carro extends DefaultEntity{
 
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
+    }
+
+    public String getVersao() {
+        return versao;
+    }
+
+    public void setVersao(String versao) {
+        this.versao = versao;
+    }
+
+    public BigDecimal getPrecoAnterior() {
+        return precoAnterior;
+    }
+
+    public void setPrecoAnterior(BigDecimal precoAnterior) {
+        this.precoAnterior = precoAnterior;
+    }
+
+    public TipoCambio getCambio() {
+        return cambio;
+    }
+
+    public void setCambio(TipoCambio cambio) {
+        this.cambio = cambio;
+    }
+
+    public TipoCombustivel getCombustivel() {
+        return combustivel;
+    }
+
+    public void setCombustivel(TipoCombustivel combustivel) {
+        this.combustivel = combustivel;
+    }
+
+    public Integer getAnoFabricacao() {
+        return anoFabricacao;
+    }
+
+    public void setAnoFabricacao(Integer anoFabricacao) {
+        this.anoFabricacao = anoFabricacao;
+    }
+
+    public Integer getAnoModelo() {
+        return anoModelo;
+    }
+
+    public void setAnoModelo(Integer anoModelo) {
+        this.anoModelo = anoModelo;
+    }
+
+    public Integer getQuilometragem() {
+        return quilometragem;
+    }
+
+    public void setQuilometragem(Integer quilometragem) {
+        this.quilometragem = quilometragem;
+    }
+
+    public Integer getPortas() {
+        return portas;
+    }
+
+    public void setPortas(Integer portas) {
+        this.portas = portas;
+    }
+
+    public BigDecimal getConsumoMedioKmL() {
+        return consumoMedioKmL;
+    }
+
+    public void setConsumoMedioKmL(BigDecimal consumoMedioKmL) {
+        this.consumoMedioKmL = consumoMedioKmL;
+    }
+
+    public String getGarantia() {
+        return garantia;
+    }
+
+    public void setGarantia(String garantia) {
+        this.garantia = garantia;
+    }
+
+    public String getDescricao() {
+        return descricao;
+    }
+
+    public void setDescricao(String descricao) {
+        this.descricao = descricao;
+    }
+
+    public Set<Opcional> getOpcionais() {
+        return opcionais;
+    }
+
+    public void setOpcionais(Set<Opcional> opcionais) {
+        this.opcionais = opcionais;
     }
 }

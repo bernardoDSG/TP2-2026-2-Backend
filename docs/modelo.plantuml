@@ -6,13 +6,29 @@ skinparam classAttributeIconSize 0
 class Carro <<Entity>> {
   codigoVeiculo : String
   nome : String
+  versao : String
   statusUso : StatusUso
   preco : BigDecimal
+  precoAnterior : BigDecimal
   statusVenda : StatusVenda
   possuiImagem : boolean
+  cambio : TipoCambio
+  combustivel : TipoCombustivel
+  anoFabricacao : Integer
+  anoModelo : Integer
+  quilometragem : Integer
+  portas : Integer
+  consumoMedioKmL : BigDecimal
+  garantia : String
+  descricao : String
   cor : Cor
   marca : Marca
   categoria : Categoria
+  opcionais : Set<Opcional>
+}
+
+class Opcional <<Entity>> {
+  nome : String
 }
 
 class Compra <<Entity>> {
@@ -68,6 +84,10 @@ class Endereco <<Entity>> {
 class Estado <<Entity>> {
   nome : String
   sigla : String
+  aliquotaIpva : BigDecimal
+  anosIsencaoIpva : Integer
+  isentoEletrico : boolean
+  taxaLicenciamento : BigDecimal
 }
 
 class Marca <<Entity>> {
@@ -111,6 +131,22 @@ enum TipoVaga {
   PREFERENCIAL
 }
 
+enum TipoCambio {
+  MANUAL
+  AUTOMATICO
+  CVT
+  AUTOMATIZADO
+}
+
+enum TipoCombustivel {
+  FLEX
+  GASOLINA
+  ETANOL
+  DIESEL
+  HIBRIDO
+  ELETRICO
+}
+
 enum Tonalidade {
   CLARO
   ESCURO
@@ -140,10 +176,14 @@ DefaultEntity <|-- Marca
 DefaultEntity <|-- Municipio
 DefaultEntity <|-- Setor
 DefaultEntity <|-- Vaga
+DefaultEntity <|-- Opcional
 
 Carro "0..*" --> "1" Cor : cor
 Carro "0..*" --> "1" Marca : marca
 Carro "0..*" --> "1" Categoria : categoria
+Carro "0..*" -- "0..*" Opcional : opcionais
+Carro ..> TipoCambio
+Carro ..> TipoCombustivel
 CarroImagem "0..1" --> "1" Carro : carro
 Cliente "1" *-- "0..*" Endereco : enderecos
 Endereco "0..*" --> "1" Municipio : municipio

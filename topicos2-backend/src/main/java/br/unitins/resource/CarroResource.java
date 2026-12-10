@@ -1,13 +1,17 @@
 package br.unitins.resource;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.util.List;
 
 import br.unitins.dto.CarroImagemResponseDTO;
 import br.unitins.dto.CarroRequestDTO;
 import br.unitins.dto.CarroResponseDTO;
+import br.unitins.dto.EstimativaCustosResponseDTO;
+import br.unitins.dto.SimulacaoFinanciamentoResponseDTO;
 import br.unitins.model.StatusUso;
+import br.unitins.service.CarroFinanceiroService;
 import br.unitins.service.CarroService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
@@ -38,6 +42,9 @@ public class CarroResource {
     
     @Inject 
     CarroService carroService;
+
+    @Inject
+    CarroFinanceiroService carroFinanceiroService;
 
     @GET
     @PermitAll
@@ -94,6 +101,38 @@ public class CarroResource {
     @Path("/{id}")
     public CarroResponseDTO buscarPorId(@PathParam("id") Long id) {
         return CarroResponseDTO.valueOf(carroService.findById(id));
+    }
+
+    @GET
+    @PermitAll
+    @Path("/{id}/similares")
+    public List<CarroResponseDTO> buscarSimilares(
+            @PathParam("id") Long id,
+            @QueryParam("limit") @DefaultValue("4") Integer limit) {
+        return carroService.findSimilares(id, limit).stream().map(CarroResponseDTO::valueOf).toList();
+    }
+
+    @GET
+    @PermitAll
+    @Path("/{id}/custos")
+    public EstimativaCustosResponseDTO calcularCustos(
+            @PathParam("id") Long id,
+            @QueryParam("estadoId") Long estadoId,
+            @QueryParam("kmMes") Integer kmMes,
+            @QueryParam("precoCombustivel") BigDecimal precoCombustivel) {
+        return carroFinanceiroService.calcularCustos(id, estadoId, kmMes, precoCombustivel);
+    }
+
+    @GET
+    @PermitAll
+    @Path("/{id}/simulacao-financiamento")
+    public SimulacaoFinanciamentoResponseDTO simularFinanciamento(
+            @PathParam("id") Long id,
+            @QueryParam("entrada") BigDecimal entrada,
+            @QueryParam("parcelas") Integer parcelas,
+            @QueryParam("taxaMensal") BigDecimal taxaMensal,
+            @QueryParam("sistema") @DefaultValue("PRICE") String sistema) {
+        return carroFinanceiroService.simularFinanciamento(id, entrada, parcelas, taxaMensal, sistema);
     }
 
     @POST

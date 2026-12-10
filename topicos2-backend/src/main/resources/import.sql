@@ -4,8 +4,11 @@
 
 create sequence if not exists carro_codigo_veiculo_seq start with 1 increment by 1;
 
-insert into estado (nome, sigla) values ('Tocantins', 'TO');
-insert into estado (nome, sigla) values ('Goias', 'GO');
+insert into estado (nome, sigla, aliquota_ipva, anos_isencao_ipva, isento_eletrico, taxa_licenciamento) values ('Tocantins', 'TO', 2.00, 15, false, 110.00);
+insert into estado (nome, sigla, aliquota_ipva, anos_isencao_ipva, isento_eletrico, taxa_licenciamento) values ('Goias', 'GO', 3.75, 15, false, 240.00);
+insert into estado (nome, sigla, aliquota_ipva, anos_isencao_ipva, isento_eletrico, taxa_licenciamento) values ('Distrito Federal', 'DF', 3.50, 15, true, 120.00);
+insert into estado (nome, sigla, aliquota_ipva, anos_isencao_ipva, isento_eletrico, taxa_licenciamento) values ('Sao Paulo', 'SP', 4.00, 20, false, 167.74);
+insert into estado (nome, sigla, aliquota_ipva, anos_isencao_ipva, isento_eletrico, taxa_licenciamento) values ('Minas Gerais', 'MG', 4.00, 20, false, 150.00);
 
 insert into municipio (nome, estado_id)
 values ('Palmas', (select id from estado where sigla = 'TO'));
@@ -38,20 +41,42 @@ insert into categoria (nome) values ('Sedan');
 insert into categoria (nome) values ('Hatch');
 insert into categoria (nome) values ('SUV');
 
-insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Corolla', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Toyota'), (select id from categoria where nome = 'Sedan'));
-insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Civic', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Honda'), (select id from categoria where nome = 'Sedan'));
-insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Onix', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Chevrolet'), (select id from categoria where nome = 'Hatch'));
-insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'HB20', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Cinza'), (select id from marca where nome = 'Hyundai'), (select id from categoria where nome = 'Hatch'));
-insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Argo', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Azul'), (select id from marca where nome = 'Fiat'), (select id from categoria where nome = 'Hatch'));
-insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Kicks', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Nissan'), (select id from categoria where nome = 'SUV'));
-insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
-values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Kwid', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Renault'), (select id from categoria where nome = 'Hatch'));
+insert into opcional (nome) values ('Airbag motorista');
+insert into opcional (nome) values ('Airbag passageiro');
+insert into opcional (nome) values ('Ar-condicionado');
+insert into opcional (nome) values ('Direção elétrica');
+insert into opcional (nome) values ('Freios ABS');
+insert into opcional (nome) values ('Alarme');
+insert into opcional (nome) values ('Travas elétricas');
+insert into opcional (nome) values ('Turbo');
+insert into opcional (nome) values ('Vidros elétricos dianteiros');
+insert into opcional (nome) values ('Câmera de ré');
+insert into opcional (nome) values ('Central multimídia');
+insert into opcional (nome) values ('Controle de estabilidade');
+insert into opcional (nome) values ('Sensor de estacionamento');
+insert into opcional (nome) values ('Rodas de liga leve');
+
+insert into carro (codigo_veiculo, nome, versao, status_uso, preco_anterior, preco, status_venda, cambio, combustivel, ano_fabricacao, ano_modelo, quilometragem, portas, consumo_medio_kml, garantia, descricao, cor_id, marca_id, categoria_id)
+values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Corolla', 'XEi 2.0 Flex 16V Aut.', 1, 152900.00, 144900.00, 'DISPONIVEL', 'CVT', 'FLEX', 2024, 2025, 18420, 4, 11.80, 'Garantia da Loja (12 meses)', 'Toyota Corolla XEi 2.0 Flex seminovo com revisões em concessionária, excelente estado de conservação e laudo cautelar aprovado.', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Toyota'), (select id from categoria where nome = 'Sedan'));
+insert into carro (codigo_veiculo, nome, versao, status_uso, preco_anterior, preco, status_venda, cambio, combustivel, ano_fabricacao, ano_modelo, quilometragem, portas, consumo_medio_kml, garantia, descricao, cor_id, marca_id, categoria_id)
+values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Civic', 'Touring 1.5 Turbo 16V Aut.', 2, 138900.00, 129900.00, 'DISPONIVEL', 'CVT', 'GASOLINA', 2021, 2021, 54300, 4, 12.10, 'Garantia da Loja (3 meses)', 'Honda Civic Touring 1.5 Turbo com acabamento premium, ótimo desempenho na estrada e baixo consumo.', (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Honda'), (select id from categoria where nome = 'Sedan'));
+insert into carro (codigo_veiculo, nome, versao, status_uso, preco_anterior, preco, status_venda, cambio, combustivel, ano_fabricacao, ano_modelo, quilometragem, portas, consumo_medio_kml, garantia, descricao, cor_id, marca_id, categoria_id)
+values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Onix', 'LTZ 1.0 Turbo Flex 12V Aut.', 1, 96900.00, 91900.00, 'DISPONIVEL', 'AUTOMATICO', 'FLEX', 2024, 2025, 22150, 4, 13.40, 'Garantia de Fábrica (até 2027)', 'Chevrolet Onix LTZ 1.0 Turbo automático seminovo, econômico e completo para cidade e viagens.', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Chevrolet'), (select id from categoria where nome = 'Hatch'));
+insert into carro (codigo_veiculo, nome, versao, status_uso, preco_anterior, preco, status_venda, cambio, combustivel, ano_fabricacao, ano_modelo, quilometragem, portas, consumo_medio_kml, garantia, descricao, cor_id, marca_id, categoria_id)
+values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'HB20', 'Comfort Plus 1.0 Flex 12V Mec.', 2, null, 74900.00, 'DISPONIVEL', 'MANUAL', 'FLEX', 2022, 2023, 46800, 4, 13.80, 'Garantia da Loja (3 meses)', 'Hyundai HB20 Comfort Plus bem conservado, manutenção em dia e ótimo custo-benefício.', (select id from cor where nome = 'Cinza'), (select id from marca where nome = 'Hyundai'), (select id from categoria where nome = 'Hatch'));
+insert into carro (codigo_veiculo, nome, versao, status_uso, preco_anterior, preco, status_venda, cambio, combustivel, ano_fabricacao, ano_modelo, quilometragem, portas, consumo_medio_kml, garantia, descricao, cor_id, marca_id, categoria_id)
+values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Argo', 'Drive 1.3 Firefly Flex 8V CVT', 1, 84900.00, 79900.00, 'DISPONIVEL', 'CVT', 'FLEX', 2024, 2024, 27400, 4, 13.10, 'Garantia da Loja (6 meses)', 'Fiat Argo Drive 1.3 automático CVT seminovo, direção leve e excelente consumo urbano.', (select id from cor where nome = 'Azul'), (select id from marca where nome = 'Fiat'), (select id from categoria where nome = 'Hatch'));
+insert into carro (codigo_veiculo, nome, versao, status_uso, preco_anterior, preco, status_venda, cambio, combustivel, ano_fabricacao, ano_modelo, quilometragem, portas, consumo_medio_kml, garantia, descricao, cor_id, marca_id, categoria_id)
+values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Kicks', 'Advance 1.6 16V Flex Xtronic CVT', 1, 124900.00, 117900.00, 'DISPONIVEL', 'CVT', 'FLEX', 2024, 2025, 19600, 4, 11.40, 'Garantia da Loja (12 meses)', 'Nissan Kicks Advance CVT seminovo, SUV confortável, porta-malas espaçoso e câmera de ré.', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Nissan'), (select id from categoria where nome = 'SUV'));
+insert into carro (codigo_veiculo, nome, versao, status_uso, preco_anterior, preco, status_venda, cambio, combustivel, ano_fabricacao, ano_modelo, quilometragem, portas, consumo_medio_kml, garantia, descricao, cor_id, marca_id, categoria_id)
+values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Kwid', 'Intense 1.0 Flex 12V 4p Mec.', 2, null, 56900.00, 'DISPONIVEL', 'MANUAL', 'FLEX', 2022, 2023, 39200, 4, 15.30, 'Garantia da Loja (3 meses)', 'Renault Kwid Intense extremamente econômico, ideal para uso urbano diário.', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Renault'), (select id from categoria where nome = 'Hatch'));
+
+insert into carro_opcional (carro_id, opcional_id)
+select c.id, o.id from carro c join opcional o on o.nome in ('Airbag motorista', 'Airbag passageiro', 'Ar-condicionado', 'Direção elétrica', 'Freios ABS', 'Alarme', 'Travas elétricas', 'Vidros elétricos dianteiros', 'Câmera de ré', 'Central multimídia', 'Controle de estabilidade', 'Sensor de estacionamento', 'Rodas de liga leve') where c.nome in ('Corolla', 'Kicks');
+insert into carro_opcional (carro_id, opcional_id)
+select c.id, o.id from carro c join opcional o on o.nome in ('Airbag motorista', 'Airbag passageiro', 'Ar-condicionado', 'Direção elétrica', 'Freios ABS', 'Alarme', 'Travas elétricas', 'Turbo', 'Vidros elétricos dianteiros', 'Câmera de ré', 'Central multimídia', 'Controle de estabilidade', 'Rodas de liga leve') where c.nome in ('Civic', 'Onix');
+insert into carro_opcional (carro_id, opcional_id)
+select c.id, o.id from carro c join opcional o on o.nome in ('Airbag motorista', 'Airbag passageiro', 'Ar-condicionado', 'Direção elétrica', 'Freios ABS', 'Alarme', 'Travas elétricas', 'Vidros elétricos dianteiros', 'Central multimídia') where c.nome in ('HB20', 'Argo', 'Kwid');
 
 insert into setor (nome, linhas, colunas) values ('Setor A', 3, 4);
 insert into setor (nome, linhas, colunas) values ('Setor B', 3, 4);

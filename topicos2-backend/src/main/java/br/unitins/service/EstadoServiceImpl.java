@@ -1,5 +1,6 @@
 package br.unitins.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import br.unitins.dto.EstadoRequestDTO;
@@ -41,6 +42,10 @@ public class EstadoServiceImpl implements EstadoService {
         Estado estado = new Estado();
         estado.setNome(dto.nome().trim());
         estado.setSigla(sigla);
+        estado.setAliquotaIpva(dto.aliquotaIpva() != null ? dto.aliquotaIpva() : new BigDecimal("3.00"));
+        estado.setAnosIsencaoIpva(dto.anosIsencaoIpva() != null ? dto.anosIsencaoIpva() : 15);
+        estado.setIsentoEletrico(Boolean.TRUE.equals(dto.isentoEletrico()));
+        estado.setTaxaLicenciamento(dto.taxaLicenciamento() != null ? dto.taxaLicenciamento() : new BigDecimal("150.00"));
         estadoRepository.persist(estado);
         return estado;
     }
@@ -55,6 +60,10 @@ public class EstadoServiceImpl implements EstadoService {
         }
         estado.setNome(dto.nome().trim());
         estado.setSigla(sigla);
+        if (dto.aliquotaIpva() != null) estado.setAliquotaIpva(dto.aliquotaIpva());
+        if (dto.anosIsencaoIpva() != null) estado.setAnosIsencaoIpva(dto.anosIsencaoIpva());
+        if (dto.isentoEletrico() != null) estado.setIsentoEletrico(dto.isentoEletrico());
+        if (dto.taxaLicenciamento() != null) estado.setTaxaLicenciamento(dto.taxaLicenciamento());
         return estado;
     }
 

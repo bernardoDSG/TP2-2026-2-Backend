@@ -1,8 +1,10 @@
 package br.unitins.service;
 
-import java.util.List;
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import br.unitins.dto.CarroImagemResponseDTO;
 import br.unitins.dto.CarroRequestDTO;
@@ -11,6 +13,7 @@ import br.unitins.model.CarroImagem;
 import br.unitins.model.Categoria;
 import br.unitins.model.Cor;
 import br.unitins.model.Marca;
+import br.unitins.model.Opcional;
 import br.unitins.model.StatusUso;
 import br.unitins.repository.CarroRepository;
 import br.unitins.repository.CarroImagemRepository;
@@ -18,6 +21,7 @@ import br.unitins.repository.CompraRepository;
 import br.unitins.repository.CategoriaRepository;
 import br.unitins.repository.CorRepository;
 import br.unitins.repository.MarcaRepository;
+import br.unitins.repository.OpcionalRepository;
 import br.unitins.repository.VagaRepository;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -55,6 +59,9 @@ public class CarroServiceImpl implements CarroService {
 
     @Inject
     CompraRepository compraRepository;
+
+    @Inject
+    OpcionalRepository opcionalRepository;
 
     @Override
     public List<Carro> findAll(Integer page, Integer pageSize) {
@@ -103,6 +110,12 @@ public class CarroServiceImpl implements CarroService {
     @Override
     public Carro findById(Long id) {
         return carroRepository.findByIdOptional(id).orElseThrow(() -> new NotFoundException("Carro não encontrado."));
+    }
+
+    @Override
+    public List<Carro> findSimilares(Long id, int limit) {
+        Carro carro = findById(id);
+        return carroRepository.findSimilares(carro.getId(), carro.getCategoria().getId(), limit);
     }
 
     @Override
@@ -194,6 +207,49 @@ public class CarroServiceImpl implements CarroService {
         carro.setCor(cor);
         carro.setMarca(marca);
         carro.setCategoria(categoria);
+
+        carro.setVersao(trimToNull(dto.versao()));
+        if (dto.precoAnterior() != null) {
+            if (dto.precoAnterior().compareTo(dto.preco()) <= 0
+                    || dto.precoAnterior().scale() > 2
+                    || dto.precoAnterior().precision() - dto.precoAnterior().scale() > 10) {
+                throw new BadRequestException("O preço anterior deve ser maior que o preço atual.");
+            }
+            carro.setPrecoAnterior(dto.precoAnterior());
+        } else {
+            carro.setPrecoAnterior(null);
+        }
+
+        carro.setCambio(dto.cambio());
+        carro.setCombustivel(dto.combustivel());
+        if (dto.anoFabricacao() != null && dto.anoModelo() != null && dto.anoModelo() < dto.anoFabricacao()) {
+            throw new BadRequestException("O ano do modelo não pode ser menor que o ano de fabricação.");
+        }
+        carro.setAnoFabricacao(dto.anoFabricacao());
+        carro.setAnoModelo(dto.anoModelo());
+        carro.setQuilometragem(dto.quilometragem());
+        carro.setPortas(dto.portas());
+        carro.setConsumoMedioKmL(dto.consumoMedioKmL());
+        carro.setGarantia(trimToNull(dto.garantia()));
+        carro.setDescricao(trimToNull(dto.descricao()));
+
+        if (dto.opcionaisIds() != null) {
+            Set<Opcional> opcionais = new LinkedHashSet<>();
+            for (Long opcionalId : dto.opcionaisIds()) {
+                Opcional opcional = opcionalId == null ? null : opcionalRepository.findById(opcionalId);
+                if (opcional == null) {
+                    throw new BadRequestException("Opcional não encontrado.");
+                }
+                opcionais.add(opcional);
+            }
+            carro.setOpcionais(opcionais);
+        }
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private Marca findMarca(Long marcaId) {
@@ -237,6 +293,7 @@ public class CarroServiceImpl implements CarroService {
             objectStorageService.deleteObject(imagem.getObjectKey());
             carroImagemRepository.delete(imagem);
         }
+        carro.getOpcionais().clear();
         carroRepository.delete(carro);
 
     }
