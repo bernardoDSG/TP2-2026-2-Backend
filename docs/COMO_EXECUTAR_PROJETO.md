@@ -62,10 +62,13 @@ As credenciais do administrador operacional do próprio Keycloak também ficam
 em `.env`. Se o usuário da aplicação já existir no volume persistente, o
 bootstrap preserva a senha existente.
 
-Abra `http://localhost`. Para conferir a SPA e recarregar uma rota interna,
-acesse uma página do catálogo e atualize o navegador. O healthcheck do backend
-está em `http://localhost/api/q/health/ready`, e o endpoint público do catálogo
-em `http://localhost/api/carros`. A chave de assinatura dos tokens é gerada e
+Abra `http://localhost` para ver a landing page inicial, com fotos dos veículos
+e transições acionadas pela rolagem. Use **Explorar catálogo** para abrir
+`/carros`; a apresentação também contém links para os detalhes dos carros.
+Para conferir a SPA e recarregar uma rota interna, acesse uma página do catálogo
+e atualize o navegador. O healthcheck do backend está em
+`http://localhost/api/q/health/ready`, e o endpoint público do catálogo em
+`http://localhost/api/carros`. A chave de assinatura dos tokens é gerada e
 gerenciada pelo próprio Keycloak e persistida no banco dele; a aplicação não
 mantém uma chave JWT própria.
 
