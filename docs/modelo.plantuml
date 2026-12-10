@@ -4,6 +4,7 @@ hide methods
 skinparam classAttributeIconSize 0
 
 class Carro <<Entity>> {
+  codigoVeiculo : String
   nome : String
   statusUso : StatusUso
   preco : BigDecimal
@@ -158,6 +159,11 @@ Vaga ..> TipoVaga
 
 note right of DefaultEntity
   Chave primária gerada por IDENTITY.
+end note
+note right of Carro
+  codigoVeiculo é único, imutável e gerado
+  pela sequência carro_codigo_veiculo_seq,
+  independente do ID interno.
 end note
 note "Credenciais e papeis ficam no Keycloak. Tokens de sessao ficam em cookies HttpOnly do backend; compras guardam somente a referencia sub e o e-mail do comprador, nunca senhas ou tokens." as AuthNote
 note right of CarroImagem

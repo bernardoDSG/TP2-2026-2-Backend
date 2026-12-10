@@ -2,6 +2,7 @@ package br.unitins.service;
 
 import java.util.List;
 import java.math.BigDecimal;
+import java.util.Locale;
 
 import br.unitins.dto.CarroImagemResponseDTO;
 import br.unitins.dto.CarroRequestDTO;
@@ -93,6 +94,8 @@ public class CarroServiceImpl implements CarroService {
     public Carro create(CarroRequestDTO dto) {
         Carro carro = new Carro();
         aplicarDados(carro, dto);
+        carro.setCodigoVeiculo(String.format(
+                Locale.ROOT, "CAR-%06d", carroRepository.nextCodigoVeiculoSequenceValue()));
         carroRepository.persist(carro);
         return carro;
     }

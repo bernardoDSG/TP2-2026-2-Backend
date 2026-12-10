@@ -9,6 +9,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public class CarroRepository implements PanacheRepository<Carro> {
 
+    public long nextCodigoVeiculoSequenceValue() {
+        return ((Number) getEntityManager()
+                .createNativeQuery("select nextval('carro_codigo_veiculo_seq')")
+                .getSingleResult())
+                .longValue();
+    }
+
     public PanacheQuery<Carro> findByNome(String nome) {
         return find("SELECT c FROM Carro c WHERE LOWER(c.nome) LIKE LOWER(?1)", "%" + nome + "%");
     }

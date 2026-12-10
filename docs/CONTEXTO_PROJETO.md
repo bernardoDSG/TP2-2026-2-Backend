@@ -14,13 +14,13 @@ O TP2-2026-2-Backend é a API de um sistema de gestão de veículos. Ela mantém
 | Pagamentos | O backend monta um BR Code Pix estático com a chave do recebedor configurada localmente. O Angular gera a imagem QR a partir do código copia e cola. Um administrador confere o crédito no extrato Nubank e confirma a compra; não há API, webhook ou confirmação automática. |
 | Testes e distribuição | Quarkus JUnit e REST Assured exercitam a API. O módulo inclui Dockerfiles para JVM e executáveis nativos. |
 
-Em [br/unitins](../topicos2-backend/src/main/java/br/unitins), `resource/` define rotas e converte resultados em DTOs, `dto/` define os contratos de entrada e saída, `service/` implementa os casos de uso, `repository/` concentra o acesso ao banco e `model/` contém entidades e enums. Todos os registros persistentes herdam a chave numérica de `DefaultEntity`. A imagem fica em tabela própria e é servida por uma rota binária; a cobrança Pix é criada e consultada pelo serviço do backend, sem expor o access token ao navegador.
+Em [br/unitins](../topicos2-backend/src/main/java/br/unitins), `resource/` define rotas e converte resultados em DTOs, `dto/` define os contratos de entrada e saída, `service/` implementa os casos de uso, `repository/` concentra o acesso ao banco e `model/` contém entidades e enums. Todos os registros persistentes herdam a chave numérica de `DefaultEntity`; carros também têm um código de negócio único, imutável e gerado por sequência independente. A imagem fica em tabela própria e é servida por uma rota binária; a cobrança Pix é criada e consultada pelo serviço do backend, sem expor o access token ao navegador.
 
 ## Estado atual
 
 | Área | Implementado |
 | --- | --- |
-| Catálogo | Cadastro, edição, consulta e exclusão de carros, marcas, categorias e cores. Há filtros, paginação, consulta de status de uso e envio, leitura, download e remoção de imagens de carro em armazenamento S3. |
+| Catálogo | Cadastro, edição, consulta e exclusão de carros, marcas, categorias e cores. Cada carro recebe um código legível único (`CAR-000001`), gerado por sequência própria, além do ID interno. Há filtros, paginação, consulta de status de uso e envio, leitura, download e remoção de imagens de carro em armazenamento S3. |
 | Compra e pagamento | Carros têm preço e situação comercial. Clientes autenticados reservam um veículo e recebem QR Pix estático e código copia e cola, com valor e TXID específicos da compra; a área do cliente lista suas reservas em qualquer status. `ADMIN` consulta reservas aguardando pagamento e confirmadas e pode confirmar ou cancelar apenas as pendentes, após conferência do extrato; confirmar marca o carro como vendido, cancelar libera a reserva. Como o QR estático não expira nem pode ser revogado, cancelamentos e eventuais pagamentos tardios exigem tratamento manual. |
 | Pátio | Cadastro de setores com dimensões de grade e de vagas com coordenadas. A API permite associar e liberar carros e verifica conflitos de ocupação. |
 | Clientes e território | Cadastro de clientes com validação de CPF e endereços aninhados. Estados, municípios e endereços também têm rotas próprias. |

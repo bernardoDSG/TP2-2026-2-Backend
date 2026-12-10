@@ -6,6 +6,7 @@ import br.unitins.model.Carro;
 
 public record CarroResponseDTO(
     Long id,
+    String codigoVeiculo,
     String nome,
     String statusUso,
     String nomeCarro,
@@ -25,6 +26,7 @@ public record CarroResponseDTO(
     public static CarroResponseDTO valueOf(Carro carro) {
         return new CarroResponseDTO(
                 carro.getId(),
+                carro.getCodigoVeiculo(),
                 carro.getMarca().getNome() + " " + carro.getNome(),
                 carro.getStatusUso() == null ? null : carro.getStatusUso().name(),
                 carro.getNome(),

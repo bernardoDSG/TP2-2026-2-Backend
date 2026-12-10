@@ -11,6 +11,9 @@ import jakarta.persistence.ManyToOne;
 
 @Entity 
 public class Carro extends DefaultEntity{
+    @Column(name = "codigo_veiculo", nullable = false, unique = true, updatable = false, length = 20)
+    private String codigoVeiculo;
+
     private String nome;
 
     private StatusUso statusUso;
@@ -36,6 +39,14 @@ public class Carro extends DefaultEntity{
     @ManyToOne(optional = false)
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
+
+    public String getCodigoVeiculo() {
+        return codigoVeiculo;
+    }
+
+    public void setCodigoVeiculo(String codigoVeiculo) {
+        this.codigoVeiculo = codigoVeiculo;
+    }
 
     public String getNome() {
         return nome;

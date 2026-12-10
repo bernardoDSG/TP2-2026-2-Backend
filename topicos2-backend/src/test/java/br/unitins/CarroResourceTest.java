@@ -116,6 +116,12 @@ class CarroResourceTest {
             .body("corId", is(corId.intValue()))
             .body("statusUsoId", is(1))
             .extract().path("id");
+        String codigoVeiculo = given()
+            .when().get("/carros/" + carId)
+            .then()
+            .statusCode(200)
+            .extract().path("codigoVeiculo");
+        assertTrue(codigoVeiculo.matches("CAR-\\d{6,}"));
 
         byte[] pngHeader = new byte[] {
             (byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
@@ -139,6 +145,7 @@ class CarroResourceTest {
             .when().get("/carros/" + carId)
             .then()
             .statusCode(200)
+            .body("codigoVeiculo", is(codigoVeiculo))
             .body("nome", is("Marca para teste de resposta Modelo para teste de resposta"))
             .body("nomeCarro", is("Modelo para teste de resposta"))
             .body("statusUso", is("SEMINOVO"))
@@ -171,6 +178,7 @@ class CarroResourceTest {
             .when().get("/carros/" + carId)
             .then()
             .statusCode(200)
+            .body("codigoVeiculo", is(codigoVeiculo))
             .body("nome", is("Marca para teste de resposta Modelo atualizado para teste"))
             .body("nomeCarro", is("Modelo atualizado para teste"))
             .body("statusUso", is("USADO"))
@@ -253,5 +261,40 @@ class CarroResourceTest {
                 .body("statusVenda", is("DISPONIVEL"))
                 .extract().path("id");
         given().delete("/carros/" + carId).then().statusCode(204);
+    }
+
+    @Test
+    void generatesUniqueVehicleCodesAndKeepsThemWhenUpdated() {
+        Map<String, Object> payload = Map.of(
+            "nome", "Veículo com código sequencial",
+            "StatusUsoId", 1,
+            "corId", 1,
+            "marcaId", 1,
+            "categoriaId", 1,
+            "preco", 1.00);
+
+        var firstResponse = given().contentType(ContentType.JSON).body(payload).post("/carros");
+        firstResponse.then().statusCode(200);
+        Number firstId = firstResponse.path("id");
+        String firstCode = firstResponse.path("codigoVeiculo");
+
+        var secondResponse = given().contentType(ContentType.JSON).body(payload).post("/carros");
+        secondResponse.then().statusCode(200);
+        Number secondId = secondResponse.path("id");
+        String secondCode = secondResponse.path("codigoVeiculo");
+
+        try {
+            assertTrue(firstCode.matches("CAR-\\d{6,}"));
+            assertTrue(secondCode.matches("CAR-\\d{6,}"));
+            org.junit.jupiter.api.Assertions.assertNotEquals(firstCode, secondCode);
+
+            given().contentType(ContentType.JSON).body(payload).put("/carros/" + firstId)
+                .then().statusCode(204);
+            given().get("/carros/" + firstId)
+                .then().statusCode(200).body("codigoVeiculo", is(firstCode));
+        } finally {
+            given().delete("/carros/" + firstId).then().statusCode(204);
+            given().delete("/carros/" + secondId).then().statusCode(204);
+        }
     }
 }

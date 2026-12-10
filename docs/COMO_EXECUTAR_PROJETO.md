@@ -130,7 +130,7 @@ Em outro PowerShell, ainda na pasta `topicos2-backend`, crie a conta inicial
 
 ```powershell
 $env:KEYCLOAK_HOME = "C:\caminho\para\keycloak"
-.\configure-keycloak.ps1 -AdminEmail "admin@exemplo.com"
+.\configure-keycloak.ps1 -AdminEmail "admin@gmail.com"
 ```
 
 O script pede a senha administrativa inicial do Keycloak e a senha da nova
