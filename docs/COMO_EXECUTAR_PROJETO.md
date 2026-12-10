@@ -1,11 +1,110 @@
 # Como executar o projeto
 
-Este tutorial explica como executar o frontend e o backend no Windows ou no
-macOS, sem Docker. O catálogo e a administração funcionam sem conta de pagamento.
-O checkout usa um BR Code Pix estático gerado localmente; o pagamento vai
-diretamente à chave Pix Nubank PJ configurada no backend. A confirmação é
+Este tutorial explica como executar o projeto com Docker Compose ou, no Windows
+e macOS, sem Docker. O catálogo e a administração funcionam sem conta de
+pagamento. O checkout usa um BR Code Pix estático gerado localmente; o pagamento
+vai diretamente à chave Pix Nubank PJ configurada no backend. A confirmação é
 manual por um administrador após conferir o extrato bancário. Não há API ou
 confirmação automática do Nubank.
+
+## VPS local com Docker Compose
+
+Este modo sobe a aplicação em containers isolados e preserva o modo de
+desenvolvimento descrito abaixo. No Windows, instale o Docker Desktop com o
+backend WSL2 habilitado e execute os comandos em uma distribuição WSL2, na raiz
+do repositório. O Docker Engine precisa estar iniciado. Para o procedimento
+detalhado de backup, restauração e migração para uma VPS Linux, consulte
+[DEPLOY_VPS_LOCAL.md](DEPLOY_VPS_LOCAL.md).
+
+Inicialize a configuração local:
+
+```sh
+bash deploy/scripts/setup-vps.sh
+```
+
+O script valida Docker Compose e OpenSSL, cria `.env` apenas se ainda não
+existir, gera senhas fortes e prepara o arquivo de importação do Keycloak e a
+configuração S3. Os valores ficam em `.env` e `.local/`, ambos ignorados pelo
+Git. Revise `.env`; para habilitar o checkout, informe
+`PIX_RECEIVER_KEY`, `PIX_MERCHANT_NAME` e `PIX_MERCHANT_CITY` de uma conta Pix
+autorizada. O QR Pix movimenta dinheiro real, não é um ambiente de teste.
+O valor padrão de `FRONTEND_CONTEXT` assume que as pastas dos repositórios
+Backend e Frontend ficam lado a lado; ajuste-o se estiverem em locais diferentes.
+
+Valide e suba a stack:
+
+```sh
+docker compose config
+docker compose up -d --build
+docker compose ps --all
+```
+
+O único serviço publicado no host é o Nginx, na porta definida por `HTTP_PORT`
+(80 por padrão). PostgreSQL, Keycloak, SeaweedFS e backend permanecem na rede
+privada do Compose. O Nginx serve a SPA, redireciona `/api/*` ao backend e
+permite uploads de até 6 MiB na borda; a aplicação mantém o limite de arquivo
+de 5 MiB. O banco e as imagens ficam nos volumes nomeados `postgres_data` e
+`seaweed_data`.
+
+No primeiro início, o PostgreSQL cria os bancos da aplicação e do Keycloak;
+Flyway aplica `V1__initial_schema.sql` no banco da aplicação, inclusive os
+dados de exemplo. O serviço de bootstrap cria, de forma idempotente, o usuário
+`ADMIN` no realm `ecommerce` e prepara a conta de serviço do backend. A senha
+inicial do administrador da aplicação fica na variável
+`INITIAL_ADMIN_PASSWORD` de `.env`; o e-mail padrão é `admin@local.test`. Troque
+a senha logo após entrar:
+
+```sh
+bash deploy/scripts/change-admin-password.sh
+```
+
+As credenciais do administrador operacional do próprio Keycloak também ficam
+em `.env`. Se o usuário da aplicação já existir no volume persistente, o
+bootstrap preserva a senha existente.
+
+Abra `http://localhost`. Para conferir a SPA e recarregar uma rota interna,
+acesse uma página do catálogo e atualize o navegador. O healthcheck do backend
+está em `http://localhost/api/q/health/ready`, e o endpoint público do catálogo
+em `http://localhost/api/carros`. A chave de assinatura dos tokens é gerada e
+gerenciada pelo próprio Keycloak e persistida no banco dele; a aplicação não
+mantém uma chave JWT própria.
+
+Comandos operacionais:
+
+```sh
+docker compose logs -f
+docker compose logs backend postgres
+docker compose restart
+docker compose down
+docker compose up -d --build
+bash deploy/scripts/backup-db.sh
+```
+
+`docker compose down` preserva os volumes; não use `docker compose down -v` se
+quiser manter os dados. O backup cria `backups/*.sql.gz` com os bancos da
+aplicação e do Keycloak; a pasta é ignorada pelo Git. Para restaurar em uma
+instalação já iniciada, primeiro pare os consumidores e recrie os dois bancos
+(isso substitui seus dados atuais). Os comandos abaixo usam os nomes e usuários
+padrão gerados no `.env`; ajuste-os se você os alterou:
+
+```sh
+docker compose stop nginx backend keycloak-bootstrap keycloak
+docker compose exec -T postgres psql -U postgres -d postgres \
+  -c 'DROP DATABASE IF EXISTS topicos2db WITH (FORCE);'
+docker compose exec -T postgres psql -U postgres -d postgres \
+  -c 'DROP DATABASE IF EXISTS keycloak WITH (FORCE);'
+docker compose exec -T postgres createdb -U postgres -O topicos2 topicos2db
+docker compose exec -T postgres createdb -U postgres -O keycloak keycloak
+gzip -dc backups/ARQUIVO.sql.gz | docker compose exec -T postgres psql -U postgres -d postgres
+docker compose up -d
+```
+
+Para atualizar a stack sem perder dados, faça um backup e use
+`docker compose up -d --build`; não remova os volumes. Em uma VPS Linux na
+nuvem, configure um domínio, HTTPS no proxy, `PUBLIC_BASE_URL` com a origem
+HTTPS e `AUTH_COOKIE_SECURE=true`; use senhas/credenciais exclusivas, firewall
+permitindo somente SSH/HTTP/HTTPS, backups externos testados e monitoramento.
+Não exponha diretamente as portas internas nem reutilize `.env` local.
 
 ## 1. Pré-requisitos
 

@@ -16,6 +16,7 @@ public class Carro extends DefaultEntity{
 
     private String nome;
 
+    @Column(name = "status_uso")
     private StatusUso statusUso;
 
     @Column(nullable = false, precision = 12, scale = 2)

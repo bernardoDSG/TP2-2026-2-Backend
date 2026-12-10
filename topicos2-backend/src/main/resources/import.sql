@@ -38,19 +38,19 @@ insert into categoria (nome) values ('Sedan');
 insert into categoria (nome) values ('Hatch');
 insert into categoria (nome) values ('SUV');
 
-insert into carro (codigo_veiculo, nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Corolla', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Toyota'), (select id from categoria where nome = 'Sedan'));
-insert into carro (codigo_veiculo, nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Civic', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Preto'), (select id from marca where nome = 'Honda'), (select id from categoria where nome = 'Sedan'));
-insert into carro (codigo_veiculo, nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Onix', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Chevrolet'), (select id from categoria where nome = 'Hatch'));
-insert into carro (codigo_veiculo, nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'HB20', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Cinza'), (select id from marca where nome = 'Hyundai'), (select id from categoria where nome = 'Hatch'));
-insert into carro (codigo_veiculo, nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Argo', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Azul'), (select id from marca where nome = 'Fiat'), (select id from categoria where nome = 'Hatch'));
-insert into carro (codigo_veiculo, nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Kicks', 1, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Prata'), (select id from marca where nome = 'Nissan'), (select id from categoria where nome = 'SUV'));
-insert into carro (codigo_veiculo, nome, statususo, preco, status_venda, cor_id, marca_id, categoria_id)
+insert into carro (codigo_veiculo, nome, status_uso, preco, status_venda, cor_id, marca_id, categoria_id)
 values ('CAR-' || to_char(nextval('carro_codigo_veiculo_seq'), 'FM000000'), 'Kwid', 2, 1.00, 'DISPONIVEL', (select id from cor where nome = 'Vermelho'), (select id from marca where nome = 'Renault'), (select id from categoria where nome = 'Hatch'));
 
 insert into setor (nome, linhas, colunas) values ('Setor A', 3, 4);

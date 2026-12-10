@@ -9,6 +9,19 @@ hs_err_pid*.log
 .env
 .env.*
 !.env.example
+.local/
+backups/
+*.sql.gz
+*.pem
+*.crt
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.bak
+*.backup
+*.dump
 **/application-local.properties
 
 # IDEs and editors

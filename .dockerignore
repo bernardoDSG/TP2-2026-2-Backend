@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+.local
+backups
+**/node_modules
+**/target
+**/dist
+**/.angular
