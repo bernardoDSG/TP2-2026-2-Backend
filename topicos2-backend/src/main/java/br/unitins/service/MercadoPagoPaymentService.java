@@ -242,7 +242,13 @@ public class MercadoPagoPaymentService {
     private MercadoPagoApi.PaymentResponse buscarPagamento(String paymentId) {
         verificarConfiguracao();
         try {
-            return api.buscar(authorization(), paymentId);
+            MercadoPagoApi.PaymentResponse pagamento = api.buscar(authorization(), paymentId);
+            if (pagamento == null || isBlank(pagamento.id()) || !paymentId.equals(pagamento.id())) {
+                LOG.errorf("Mercado Pago retornou um identificador divergente (solicitado=%s, retornado=%s).",
+                        paymentId, pagamento == null ? null : pagamento.id());
+                throw indisponivel("O Mercado Pago retornou um pagamento diferente do solicitado.");
+            }
+            return pagamento;
         } catch (WebApplicationException | jakarta.ws.rs.ProcessingException exception) {
             logProviderFailure("consultar pagamento", null, paymentId, exception);
             throw indisponivel("Não foi possível consultar o pagamento no Mercado Pago.");
