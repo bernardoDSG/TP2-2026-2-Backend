@@ -8,6 +8,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import br.unitins.dto.CadastroUsuarioRequestDTO;
 import br.unitins.dto.LoginRequestDTO;
+import br.unitins.dto.RecuperacaoSenhaRequestDTO;
 import br.unitins.dto.UsuarioAutenticadoResponseDTO;
 import br.unitins.service.KeycloakSessionService;
 import br.unitins.service.KeycloakUserService;
@@ -51,6 +52,19 @@ public class AuthResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public Response login(@Valid LoginRequestDTO request) {
         return withSessionCookies(Response.noContent(), keycloakSessionService.login(request.email(), request.senha()))
+                .build();
+    }
+
+    @POST
+    @Path("/forgot-password")
+    @PermitAll
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response forgotPassword(@Valid RecuperacaoSenhaRequestDTO request) {
+        keycloakUserService.requestPasswordReset(request.email());
+        return Response.status(Response.Status.ACCEPTED)
+                .entity(java.util.Map.of(
+                        "message",
+                        "Se existir uma conta para este e-mail, enviaremos um link para redefinir a senha."))
                 .build();
     }
 

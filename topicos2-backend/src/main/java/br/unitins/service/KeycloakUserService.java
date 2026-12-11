@@ -63,6 +63,29 @@ public class KeycloakUserService {
         }
     }
 
+    public void requestPasswordReset(String email) {
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        RealmResource realm = keycloak.realm(realmName);
+        List<UserRepresentation> users;
+        try {
+            users = realm.users().searchByEmail(normalizedEmail, true);
+        } catch (RuntimeException exception) {
+            LOG.warn("Could not search Keycloak users for password recovery.", exception);
+            throw unavailable("NÃ£o foi possÃ­vel solicitar a recuperaÃ§Ã£o de senha.", exception);
+        }
+
+        if (users.isEmpty()) {
+            return;
+        }
+
+        try {
+            realm.users().get(users.get(0).getId()).executeActionsEmail(List.of("UPDATE_PASSWORD"));
+        } catch (RuntimeException exception) {
+            LOG.warn("Could not send the Keycloak password recovery email.", exception);
+            throw unavailable("NÃ£o foi possÃ­vel enviar o e-mail de recuperaÃ§Ã£o de senha.", exception);
+        }
+    }
+
     UserRepresentation toUserRepresentation(CadastroUsuarioRequestDTO request) {
         String normalizedName = request.nome().trim().replaceAll("\\s+", " ");
         int lastSpace = normalizedName.lastIndexOf(' ');

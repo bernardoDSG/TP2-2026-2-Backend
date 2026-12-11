@@ -53,3 +53,7 @@ Cada carro admite uma imagem. Faça `POST /carros/{id}/imagem` em multipart, com
 1. Cadastre o estado em `/estados` e o município em `/municipios`. Cada município pertence a um estado. Cada endereço pertence a um município e deriva dele o estado. A exclusão de estado com municípios ou de município com endereços retorna 409.
 2. Crie ou atualize o cliente em `/clientes` com pelo menos um endereço válido. Nesse fluxo o cliente da requisição é o titular dos endereços. O PUT **substitui toda a lista** e recria os endereços enviados. A remoção de órfãos elimina os registros anteriores. A exclusão do cliente também remove seus endereços. A listagem de clientes usa página inicial 0 e tamanho padrão 100.
 3. Para operar sobre um endereço individual, use `/enderecos`. Na criação e atualização, informe `clienteId` e `municipioId` existentes. Essa rota também permite excluir um endereço individualmente, inclusive o último. Por isso, a cardinalidade persistente é de zero a muitos endereços por cliente, embora o DTO de cliente exija ao menos um no POST e no PUT.
+### RecuperaÃ§Ã£o de senha
+
+`POST /auth/forgot-password` recebe apenas o e-mail e solicita ao Keycloak o envio de um link de redefiniÃ§Ã£o com a aÃ§Ã£o `UPDATE_PASSWORD`. A resposta Ã© genÃ©rica mesmo quando o e-mail nÃ£o existe, evitando enumeraÃ§Ã£o de contas. O realm precisa ter SMTP configurado; o backend nunca recebe nem persiste a nova senha.
+Nota: o link de `UPDATE_PASSWORD` deve usar a URL publica definida em `PUBLIC_BASE_URL`; o hostname interno do Docker nao e acessivel pelo navegador.

@@ -14,6 +14,15 @@ client_id = os.environ["KEYCLOAK_CLIENT_ID"]
 client_secret = os.environ["KEYCLOAK_CLIENT_SECRET"]
 initial_admin_email = os.environ["INITIAL_ADMIN_EMAIL"]
 initial_admin_password = os.environ["INITIAL_ADMIN_PASSWORD"]
+smtp_host = os.environ.get("KEYCLOAK_SMTP_HOST", "").strip()
+smtp_port = os.environ.get("KEYCLOAK_SMTP_PORT", "587").strip()
+smtp_from = os.environ.get("KEYCLOAK_SMTP_FROM", "").strip()
+smtp_from_display_name = os.environ.get("KEYCLOAK_SMTP_FROM_DISPLAY_NAME", "Velocity").strip()
+smtp_user = os.environ.get("KEYCLOAK_SMTP_USER", "").strip()
+smtp_password = os.environ.get("KEYCLOAK_SMTP_PASSWORD", "")
+smtp_auth = os.environ.get("KEYCLOAK_SMTP_AUTH", "true").strip().lower()
+smtp_starttls = os.environ.get("KEYCLOAK_SMTP_STARTTLS", "true").strip().lower()
+smtp_ssl = os.environ.get("KEYCLOAK_SMTP_SSL", "false").strip().lower()
 
 
 def request(method, url, token=None, body=None, form=None):
@@ -149,6 +158,26 @@ def ensure_initial_admin(token):
         admin_api(token, "POST", role_path, [admin_role])
 
 
+def ensure_smtp_configuration(token):
+    if not smtp_host or not smtp_from:
+        return
+    current = admin_api(token, "GET", "")
+    current["smtpServer"] = {
+        "host": smtp_host,
+        "port": smtp_port,
+        "from": smtp_from,
+        "fromDisplayName": smtp_from_display_name,
+        "auth": "true" if smtp_auth == "true" else "false",
+        "starttls": "true" if smtp_starttls == "true" else "false",
+        "ssl": "true" if smtp_ssl == "true" else "false",
+    }
+    if smtp_user:
+        current["smtpServer"]["user"] = smtp_user
+    if smtp_password:
+        current["smtpServer"]["password"] = smtp_password
+    admin_api(token, "PUT", "", current)
+
+
 def main():
     try:
         os.remove("/tmp/bootstrap-complete")
@@ -170,6 +199,7 @@ def main():
     token = get_admin_token()
     ensure_client_configuration(token)
     ensure_initial_admin(token)
+    ensure_smtp_configuration(token)
     with open("/tmp/bootstrap-complete", "w", encoding="utf-8") as marker:
         marker.write("ok")
     print(f"Keycloak bootstrap complete for realm {realm!r}.")

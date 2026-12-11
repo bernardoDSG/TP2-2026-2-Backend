@@ -616,3 +616,27 @@ SeaweedFS e Keycloak.
   escopo `kc-admin-api` exigido pela Admin REST API no Keycloak 26.8.2 ou
   superior. Depois, reinicie o backend para obter um token atualizado.
 - **Comando `npm` não encontrado:** instale Node.js e abra um novo terminal.
+### RecuperaÃ§Ã£o de senha
+
+O login possui o link **Esqueci minha senha**, que chama `POST /auth/forgot-password`. Para o Keycloak enviar o link por e-mail, configure no `.env` um SMTP:
+
+```env
+KEYCLOAK_SMTP_HOST=smtp.exemplo.com
+KEYCLOAK_SMTP_PORT=587
+KEYCLOAK_SMTP_FROM=no-reply@exemplo.com
+KEYCLOAK_SMTP_FROM_DISPLAY_NAME=Velocity
+KEYCLOAK_SMTP_USER=no-reply@exemplo.com
+KEYCLOAK_SMTP_PASSWORD=nao-versione-esta-senha
+KEYCLOAK_SMTP_AUTH=true
+KEYCLOAK_SMTP_STARTTLS=true
+KEYCLOAK_SMTP_SSL=false
+```
+
+Depois reinicie o bootstrap e o backend:
+
+```powershell
+docker compose --env-file .env up -d --force-recreate keycloak-bootstrap backend nginx
+```
+
+Sem SMTP configurado, o e-mail nÃ£o serÃ¡ entregue.
+Para que o link de recuperacao recebido por e-mail funcione, mantenha `PUBLIC_BASE_URL` com a origem acessivel pelo navegador (por exemplo, `http://localhost`). O Nginx encaminha as rotas `/realms/*` e `/resources/*` ao Keycloak sem publicar diretamente a porta interna do servico.

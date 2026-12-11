@@ -26,7 +26,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: ["start", "--import-realm", "--hostname=http://keycloak:8080"]
+    command: ["start", "--import-realm", "--hostname=${PUBLIC_BASE_URL}"]
     restart: unless-stopped
     environment:
       KC_DB: postgres
@@ -51,6 +51,7 @@ services:
       start_period: 60s
     networks:
       - private
+      - egress
 
   keycloak-bootstrap:
     build:
@@ -65,6 +66,15 @@ services:
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL}
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD}
+      KEYCLOAK_SMTP_HOST: ${KEYCLOAK_SMTP_HOST:-}
+      KEYCLOAK_SMTP_PORT: ${KEYCLOAK_SMTP_PORT:-587}
+      KEYCLOAK_SMTP_FROM: ${KEYCLOAK_SMTP_FROM:-}
+      KEYCLOAK_SMTP_FROM_DISPLAY_NAME: ${KEYCLOAK_SMTP_FROM_DISPLAY_NAME:-Velocity}
+      KEYCLOAK_SMTP_USER: ${KEYCLOAK_SMTP_USER:-}
+      KEYCLOAK_SMTP_PASSWORD: ${KEYCLOAK_SMTP_PASSWORD:-}
+      KEYCLOAK_SMTP_AUTH: ${KEYCLOAK_SMTP_AUTH:-true}
+      KEYCLOAK_SMTP_STARTTLS: ${KEYCLOAK_SMTP_STARTTLS:-true}
+      KEYCLOAK_SMTP_SSL: ${KEYCLOAK_SMTP_SSL:-false}
     depends_on:
       keycloak:
         condition: service_healthy
@@ -132,6 +142,8 @@ services:
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE}
       KEYCLOAK_URL: http://keycloak:8080
       KEYCLOAK_AUTH_SERVER_URL: http://keycloak:8080/realms/ecommerce
+      OIDC_DISCOVERY_ENABLED: "false"
+      OIDC_TOKEN_ISSUER: ${PUBLIC_BASE_URL}/realms/ecommerce
       KEYCLOAK_REALM: ecommerce
       KEYCLOAK_CLIENT_ID: ecommerce-backend
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
