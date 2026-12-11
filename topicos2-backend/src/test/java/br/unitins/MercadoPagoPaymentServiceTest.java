@@ -56,6 +56,10 @@ class MercadoPagoPaymentServiceTest {
         assertEquals("000201-pix-dinamico", comPagamento.getPixCopiaECola());
         assertEquals(reservada.getPixTxid(), api.idempotencyKey);
         assertEquals(reservada.getId().toString(), api.externalReference);
+        assertEquals("http://localhost:8080/compras/webhook/mercado-pago?source_news=webhooks",
+                api.notificationUrl);
+        assertNotNull(api.dateOfExpiration);
+        org.junit.jupiter.api.Assertions.assertTrue(api.dateOfExpiration.endsWith("-03:00"));
     }
 
     @Test
@@ -92,12 +96,16 @@ class MercadoPagoPaymentServiceTest {
     private static class FakeMercadoPagoApi implements MercadoPagoApi {
         private String idempotencyKey;
         private String externalReference;
+        private String notificationUrl;
+        private String dateOfExpiration;
         private String status = "pending";
 
         @Override
         public PaymentResponse criar(String authorization, String idempotencyKey, PaymentRequest request) {
             this.idempotencyKey = idempotencyKey;
             externalReference = request.externalReference();
+            notificationUrl = request.notificationUrl();
+            dateOfExpiration = request.dateOfExpiration();
             return response(request.transactionAmount());
         }
 

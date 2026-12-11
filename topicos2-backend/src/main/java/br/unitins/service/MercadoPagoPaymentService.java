@@ -220,20 +220,20 @@ public class MercadoPagoPaymentService {
     private MercadoPagoApi.PaymentResponse criarPagamento(
             CompraPersistenceService.CompraPagamento compra) {
         verificarConfiguracao();
-        String expiracao = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.ROOT)
-                .format(Instant.now().plusSeconds(35 * 60L).atOffset(ZoneOffset.UTC));
+        String expiracao = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx", Locale.ROOT)
+                .format(Instant.now().plusSeconds(35 * 60L).atOffset(ZoneOffset.ofHours(-3)));
         MercadoPagoApi.PaymentRequest request = new MercadoPagoApi.PaymentRequest(
                 compra.valor(),
                 "Taxa de reserva do veículo " + compra.id(),
                 "pix",
                 compra.id().toString(),
-                webhookUrl,
+                notificationUrl(),
                 expiracao,
                 new MercadoPagoApi.Payer(compra.compradorEmail()));
         try {
             return api.criar(authorization(), compra.pixTxid(), request);
         } catch (WebApplicationException | jakarta.ws.rs.ProcessingException exception) {
-            LOG.errorf("Falha ao criar pagamento Mercado Pago para a compra %d.", compra.id());
+            logProviderFailure("criar pagamento", compra.id(), null, exception);
             throw indisponivel(
                     "Não foi possível criar o pagamento no Mercado Pago. A reserva permanece ativa para nova tentativa.");
         }
@@ -244,7 +244,7 @@ public class MercadoPagoPaymentService {
         try {
             return api.buscar(authorization(), paymentId);
         } catch (WebApplicationException | jakarta.ws.rs.ProcessingException exception) {
-            LOG.errorf("Falha ao consultar pagamento Mercado Pago %s.", paymentId);
+            logProviderFailure("consultar pagamento", null, paymentId, exception);
             throw indisponivel("Não foi possível consultar o pagamento no Mercado Pago.");
         }
     }
@@ -257,6 +257,7 @@ public class MercadoPagoPaymentService {
             return api.atualizar(authorization(), pagamento.id(),
                     new MercadoPagoApi.PaymentUpdateRequest("cancelled"));
         } catch (WebApplicationException | jakarta.ws.rs.ProcessingException exception) {
+            logProviderFailure("cancelar pagamento", compraId, pagamento.id(), exception);
             LOG.warnf("Mercado Pago não confirmou o cancelamento da compra %d; consultando o pagamento.",
                     compraId);
             return buscarPagamento(pagamento.id());
@@ -325,18 +326,29 @@ public class MercadoPagoPaymentService {
     }
 
     private String authorization() {
-        return "Bearer " + accessToken;
+        return "Bearer " + trimmed(accessToken);
+    }
+
+    private String notificationUrl() {
+        String configuredUrl = trimmed(webhookUrl);
+        if (configuredUrl.contains("source_news=")) {
+            return configuredUrl;
+        }
+        return configuredUrl + (configuredUrl.contains("?") ? "&" : "?") + "source_news=webhooks";
     }
 
     private void verificarConfiguracao() {
-        if (isBlank(accessToken) || NOT_CONFIGURED.equals(accessToken)
-                || isBlank(webhookSecret) || NOT_CONFIGURED.equals(webhookSecret)
-                || isBlank(webhookUrl) || NOT_CONFIGURED.equals(webhookUrl)) {
+        String token = trimmed(accessToken);
+        String secret = trimmed(webhookSecret);
+        String url = trimmed(webhookUrl);
+        if (isBlank(token) || NOT_CONFIGURED.equals(token)
+                || isBlank(secret) || NOT_CONFIGURED.equals(secret)
+                || isBlank(url) || NOT_CONFIGURED.equals(url)) {
             throw indisponivel(
                     "Mercado Pago indisponível: configure as credenciais e a URL pública do webhook no backend.");
         }
         try {
-            URI uri = URI.create(webhookUrl);
+            URI uri = URI.create(url);
             if (!uri.isAbsolute() || uri.getHost() == null) throw new IllegalArgumentException();
             if ("prod".equals(profile) && !"https".equalsIgnoreCase(uri.getScheme())) {
                 throw new IllegalArgumentException();
@@ -345,6 +357,33 @@ public class MercadoPagoPaymentService {
             throw indisponivel(
                     "MERCADOPAGO_WEBHOOK_URL deve ser absoluta e usar HTTPS em produção.");
         }
+    }
+
+    private void logProviderFailure(String action, Long compraId, String paymentId, Exception exception) {
+        String details = exception.getMessage();
+        if (exception instanceof WebApplicationException webEx && webEx.getResponse() != null) {
+            int status = webEx.getResponse().getStatus();
+            String body = null;
+            try {
+                if (webEx.getResponse().hasEntity()) {
+                    body = webEx.getResponse().readEntity(String.class);
+                    if (body != null && body.length() > 500) {
+                        body = body.substring(0, 500) + "...";
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                body = null;
+            }
+            details = "HTTP " + status + (isBlank(body) ? "" : " body=" + body);
+        } else if (exception.getCause() != null) {
+            details = exception.getCause().getClass().getSimpleName() + ": " + exception.getCause().getMessage();
+        }
+        LOG.errorf("Falha ao %s no Mercado Pago (compra=%s, paymentId=%s): %s",
+                action, compraId, paymentId, details);
+    }
+
+    private String trimmed(String value) {
+        return value == null ? null : value.trim();
     }
 
     private WebApplicationException indisponivel(String mensagem) {

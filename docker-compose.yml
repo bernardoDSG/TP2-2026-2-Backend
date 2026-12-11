@@ -166,6 +166,7 @@ services:
       start_period: 90s
     networks:
       - private
+      - egress
 
   nginx:
     build:
@@ -200,6 +201,8 @@ secrets:
 
 networks:
   edge:
+    driver: bridge
+  egress:
     driver: bridge
   private:
     driver: bridge

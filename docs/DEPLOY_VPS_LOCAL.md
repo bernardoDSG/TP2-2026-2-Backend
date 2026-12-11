@@ -34,10 +34,11 @@ docker compose ps --all
 
 O Nginx é o único serviço com porta publicada: `HTTP_PORT` (80 por padrão).
 Ele conecta a rede de entrada `edge` à rede interna `private`; PostgreSQL,
-Keycloak, backend e SeaweedFS permanecem apenas na rede privada. A SPA responde
-em `http://localhost`; a API é disponibilizada sob `/api`. O healthcheck do
-backend (inclui conexão com o banco) fica em
-`http://localhost/api/q/health/ready`; `/api/carros` é uma rota pública.
+Keycloak, SeaweedFS e RabbitMQ permanecem apenas na rede interna `private`, e o
+backend conecta `private` e `egress` para chamadas de saída HTTPS ao Mercado Pago
+sem publicar portas no host. A SPA responde em `http://localhost`; a API é
+disponibilizada sob `/api`. O healthcheck do backend (inclui conexão com o banco)
+fica em `http://localhost/api/q/health/ready`; `/api/carros` é uma rota pública.
 
 Na primeira inicialização, o PostgreSQL cria `topicos2db` e `keycloak`; Flyway
 cria o esquema e os dados de exemplo do e-commerce. O serviço de bootstrap

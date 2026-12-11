@@ -29,5 +29,7 @@ class MercadoPagoWebhookSignatureValidatorTest {
                 "req-abc", "12345", secret));
         assertFalse(validator.isValid("ts=1704908010,v1=" + hash,
                 "req-other", "12345", secret));
+        assertFalse(validator.isValid("ts=1704908010,v1=" + hash,
+                "req-abc", "12345", "__UNCONFIGURED__"));
     }
 }

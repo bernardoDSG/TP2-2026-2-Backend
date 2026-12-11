@@ -14,9 +14,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 public class MercadoPagoWebhookSignatureValidator {
 
     public boolean isValid(String signature, String requestId, String paymentId, String secret) {
-        if (isBlank(signature) || isBlank(requestId) || isBlank(paymentId) || isBlank(secret)) {
+        if (isBlank(signature) || isBlank(requestId) || isBlank(paymentId)
+                || isBlank(secret) || "__UNCONFIGURED__".equals(secret.trim())) {
             return false;
         }
+        String normalizedSecret = secret.trim();
 
         Map<String, String> fields = parseSignature(signature);
         String timestamp = fields.get("ts");
@@ -27,7 +29,7 @@ public class MercadoPagoWebhookSignatureValidator {
                 + ";request-id:" + requestId + ";ts:" + timestamp + ";";
         try {
             Mac hmac = Mac.getInstance("HmacSHA256");
-            hmac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            hmac.init(new SecretKeySpec(normalizedSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             byte[] expected = toHex(hmac.doFinal(manifest.getBytes(StandardCharsets.UTF_8)))
                     .getBytes(StandardCharsets.US_ASCII);
             return MessageDigest.isEqual(expected,

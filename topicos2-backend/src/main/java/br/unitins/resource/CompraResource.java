@@ -23,12 +23,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
 
 @Path("/compras")
 @PermitAll
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class CompraResource {
+
+    private static final Logger LOG = Logger.getLogger(CompraResource.class);
 
     @Inject
     CompraService compraService;
@@ -64,14 +67,22 @@ public class CompraResource {
             return Response.ok().build();
         }
         String bodyPaymentId = payload == null || payload.data() == null ? null : payload.data().id();
-        if (queryPaymentId == null || queryPaymentId.isBlank()
-                || (bodyPaymentId != null && !queryPaymentId.equalsIgnoreCase(bodyPaymentId))) {
+        String trimmedQueryId = queryPaymentId == null ? null : queryPaymentId.trim();
+        String trimmedBodyId = bodyPaymentId == null ? null : bodyPaymentId.trim();
+        String paymentId = (trimmedQueryId != null && !trimmedQueryId.isBlank()) ? trimmedQueryId : trimmedBodyId;
+        if (paymentId == null || paymentId.isBlank()
+                || (trimmedQueryId != null && !trimmedQueryId.isBlank()
+                        && trimmedBodyId != null && !trimmedBodyId.isBlank()
+                        && !trimmedQueryId.equalsIgnoreCase(trimmedBodyId))) {
             throw new jakarta.ws.rs.BadRequestException("Identificador de pagamento inválido.");
         }
-        if (!webhookSignatureValidator.isValid(signature, requestId, queryPaymentId, webhookSecret)) {
+        String secret = webhookSecret == null ? null : webhookSecret.trim();
+        if (!webhookSignatureValidator.isValid(signature, requestId, paymentId, secret)) {
+            LOG.warnf("Webhook Mercado Pago rejeitado para paymentId=%s (hasSignature=%s, hasRequestId=%s).",
+                    paymentId, signature != null && !signature.isBlank(), requestId != null && !requestId.isBlank());
             throw new jakarta.ws.rs.NotAuthorizedException("Assinatura do webhook inválida.");
         }
-        mercadoPagoPaymentService.receberNotificacao(queryPaymentId);
+        mercadoPagoPaymentService.receberNotificacao(paymentId);
         return Response.ok().build();
     }
 

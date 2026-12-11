@@ -108,4 +108,15 @@ class CompraResourceTest {
                 .then().statusCode(401);
     }
 
+    @Test
+    void mercadoPagoWebhookAcceptsBodyPaymentIdWhenQueryParamIsAbsent() {
+        given()
+                .contentType(ContentType.JSON)
+                .header("x-signature", "ts=123,v1=invalid")
+                .header("x-request-id", "request-123")
+                .body(Map.of("type", "payment", "data", Map.of("id", "123")))
+                .when().post("/compras/webhook/mercado-pago")
+                .then().statusCode(401);
+    }
+
 }
