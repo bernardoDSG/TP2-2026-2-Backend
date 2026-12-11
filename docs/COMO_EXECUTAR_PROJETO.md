@@ -2,11 +2,10 @@
 
 Este tutorial explica como executar o projeto com Docker Compose ou, no Windows
 e macOS, sem Docker. O catálogo e a administração funcionam sem conta de
-pagamento. O checkout usa um BR Code Pix estático gerado localmente; o pagamento
-vai diretamente à chave Pix Nubank PJ configurada no backend. A confirmação é
-manual por um administrador após conferir o extrato bancário. Não há API ou
-confirmação automática do Nubank. Reservas pendentes expiram após dois minutos;
-RabbitMQ agenda a expiração, com uma rotina periódica no banco como fallback.
+pagamento. O checkout cria Pix dinâmico pelo Mercado Pago e confirma pagamentos
+por webhook assinado, consultando a API do provedor. A reserva dura dois minutos;
+na expiração, o backend cancela a cobrança antes de liberar o veículo. Se o
+Mercado Pago já tiver aprovado o pagamento, a venda é concluída.
 
 ## VPS local com Docker Compose
 
@@ -25,11 +24,14 @@ bash deploy/scripts/setup-vps.sh
 
 O script valida Docker Compose e OpenSSL, cria `.env` apenas se ainda não
 existir, gera senhas fortes e prepara o arquivo de importação do Keycloak, a
-configuração S3 e as credenciais do RabbitMQ. Os valores ficam em `.env` e `.local/`, ambos ignorados pelo
-Git. Revise `.env`; para habilitar o checkout, informe
-`PIX_RECEIVER_KEY`, `PIX_MERCHANT_NAME`, `PIX_MERCHANT_CITY` e, opcionalmente,
-`PIX_RESERVATION_AMOUNT` de uma conta Pix; o valor de reserva padrão é `500.00`
-autorizada. O QR Pix movimenta dinheiro real, não é um ambiente de teste.
+configuração S3 e as credenciais do RabbitMQ. Os valores ficam em `.env` e
+`.local/`, ambos ignorados pelo Git. Para habilitar o checkout, configure
+`MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` e
+`MERCADOPAGO_WEBHOOK_URL` em `.env`. A URL deve ser pública e HTTPS em produção,
+por exemplo `https://seu-dominio/api/compras/webhook/mercado-pago`. O valor da
+taxa continua configurável por `PIX_RESERVATION_AMOUNT` (padrão `500.00`).
+Use credenciais de teste durante a validação e não compartilhe nem versione
+tokens/segredos. O Pix de produção movimenta dinheiro real.
 Se já existia um `.env`, execute o script novamente para adicionar a senha
 gerada do RabbitMQ sem substituir os valores locais existentes.
 O valor padrão de `FRONTEND_CONTEXT` assume que as pastas dos repositórios
@@ -52,8 +54,8 @@ de 5 MiB. O banco e as imagens ficam nos volumes nomeados `postgres_data` e
 `seaweed_data` e `rabbitmq_data`.
 
 No primeiro início, o PostgreSQL cria os bancos da aplicação e do Keycloak;
-Flyway aplica `V1__initial_schema.sql` no banco da aplicação, inclusive os
-dados de exemplo. O serviço de bootstrap cria, de forma idempotente, o usuário
+Flyway aplica as migrations versionadas atuais no banco da aplicação, inclusive
+as alterações de compra e pagamento Mercado Pago e os dados de exemplo. O serviço de bootstrap cria, de forma idempotente, o usuário
 `ADMIN` no realm `ecommerce` e prepara a conta de serviço do backend. A senha
 inicial do administrador da aplicação fica na variável
 `INITIAL_ADMIN_PASSWORD` de `.env`; o e-mail padrão é `admin@local.test`. Troque
@@ -287,34 +289,22 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ## 5. Inicie o backend
 
 Abra um segundo PowerShell na pasta `topicos2-backend`. Para habilitar compras
-Pix, configure a chave recebedora Nubank PJ e os dados de identificação
-mostrados ao pagador. A chave é mantida somente na variável de ambiente dessa
-janela/processo:
+Pix, configure as credenciais do Mercado Pago e o endereço público do webhook
+somente nas variáveis de ambiente dessa janela/processo:
 
 ```powershell
-$securePixKey = Read-Host "Chave Pix da conta Nubank PJ" -AsSecureString
-$pixKeyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePixKey)
-try {
-  $env:PIX_RECEIVER_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pixKeyPointer)
-} finally {
-  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pixKeyPointer)
-}
-$env:PIX_MERCHANT_NAME = Read-Host "Nome do recebedor (até 25 caracteres)"
-$env:PIX_MERCHANT_CITY = Read-Host "Cidade do recebedor (até 15 caracteres)"
+$env:MERCADOPAGO_ACCESS_TOKEN = Read-Host "Access Token do Mercado Pago"
+$env:MERCADOPAGO_WEBHOOK_SECRET = Read-Host "Segredo de assinatura do webhook"
+$env:MERCADOPAGO_WEBHOOK_URL = Read-Host "URL pública HTTPS do webhook"
 ```
 
-Use uma chave Pix pertencente à conta autorizada pelo titular. Não envie a chave
-por chat nem a versione. O nome e a cidade devem corresponder ao recebedor e
-respeitar os limites do BR Code. Sem as variáveis, o catálogo continua
-disponível, mas o checkout retorna erro explícito. Os dados iniciais do catálogo
-têm preço simbólico de R$ 1,00; ao pagar, há transferência real e não existe
-ambiente de teste. Confirme o valor e a autorização do titular antes de pagar.
-
-O QR Pix estático não expira nem pode ser revogado. O administrador deve
-verificar o crédito no extrato Nubank PJ antes de confirmar a compra na tela
-“Compras Pix”; não aceite comprovantes como prova. Ao cancelar uma reserva,
-avise o cliente para não pagar o QR antigo. Transferências tardias ou
-acidentais precisam de tratamento manual.
+Configure o webhook no painel do Mercado Pago para eventos de pagamento e
+aponte-o a `/api/compras/webhook/mercado-pago`. Para desenvolvimento local,
+use um túnel HTTPS público autorizado. Sem as variáveis, o catálogo continua
+disponível, mas o checkout retorna erro explícito. O access token e o segredo
+do webhook não devem ser enviados por chat, registrados em logs ou versionados.
+O endpoint administrativo de confirmação apenas consulta e sincroniza um
+pagamento aprovado no Mercado Pago; não força a aprovação.
 
 Em seguida, carregue o segredo do Keycloak e inicie a API:
 

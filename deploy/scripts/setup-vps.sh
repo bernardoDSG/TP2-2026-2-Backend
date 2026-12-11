@@ -87,4 +87,4 @@ chmod 644 .local/secrets/seaweed-s3.json
 
 echo "Local VPS configuration is ready."
 echo "Generated credentials are stored in the ignored .env file."
-echo "Review .env and set Pix receiver details before enabling checkout."
+echo "Review .env and configure Mercado Pago credentials and a public HTTPS webhook URL before enabling checkout."

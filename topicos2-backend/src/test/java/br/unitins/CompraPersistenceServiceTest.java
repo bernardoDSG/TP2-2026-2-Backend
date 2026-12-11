@@ -3,6 +3,7 @@ package br.unitins;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -38,7 +39,7 @@ class CompraPersistenceServiceTest {
         Compra pendente = compraService.reservar(carro.getId(), "cliente-teste", "cliente@example.com");
 
         assertEquals(StatusCompra.AGUARDANDO_PAGAMENTO, pendente.getStatus());
-        assertNotNull(pendente.getPixCopiaECola());
+        assertNull(pendente.getPixCopiaECola());
         assertNotNull(pendente.getExpiraEm());
         assertEquals(new BigDecimal("500.00"), pendente.getValor());
         assertEquals(StatusVenda.RESERVADO, carro.getStatusVenda());
@@ -49,6 +50,25 @@ class CompraPersistenceServiceTest {
         assertEquals(StatusVenda.VENDIDO, carro.getStatusVenda());
         assertEquals("admin-teste", paga.getRevisadaPor());
         assertNotNull(paga.getRevisadaEm());
+    }
+
+    @Test
+    @TestTransaction
+    void approvedMercadoPagoPaymentMarksPurchasePaidAndCarSold() {
+        Carro carro = carroRepository.find("nome", "Corolla").firstResult();
+        Compra pendente = compraService.reservar(carro.getId(), "cliente-mp", "mp@example.com");
+        Instant aprovadoEm = Instant.now();
+
+        compraService.registrarPagamentoMercadoPago(
+                pendente.getId(), "mp-payment-123", "approved", null);
+        Compra paga = compraService.confirmarPagamentoMercadoPago(
+                pendente.getId(), "mp-payment-123", aprovadoEm);
+
+        assertEquals(StatusCompra.PAGA, paga.getStatus());
+        assertEquals(StatusVenda.VENDIDO, carro.getStatusVenda());
+        assertEquals("mp-payment-123", paga.getMercadoPagoPaymentId());
+        assertEquals("approved", paga.getMercadoPagoStatus());
+        assertEquals(aprovadoEm, paga.getMercadoPagoAprovadoEm());
     }
 
     @Test

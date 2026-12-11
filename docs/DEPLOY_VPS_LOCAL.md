@@ -18,9 +18,12 @@ bash deploy/scripts/setup-vps.sh
 O script valida Docker, Docker Compose e OpenSSL, cria `.env` sem sobrescrever
 uma configuração existente e gera senhas aleatórias. Também prepara a importação
 do realm e as credenciais S3. `.env`, `.local/`, backups e arquivos de chave
-estão ignorados pelo Git. Revise `.env`; só configure as variáveis `PIX_*` se
-estiver autorizado a usar uma conta real, pois o QR Pix transfere dinheiro de
-verdade.
+estão ignorados pelo Git. Revise `.env`; para habilitar o checkout, configure
+`MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` e
+`MERCADOPAGO_WEBHOOK_URL` com credenciais da aplicação do Mercado Pago. Em
+produção a URL precisa ser pública e HTTPS, por exemplo
+`https://seu-dominio/api/compras/webhook/mercado-pago`. Não versione nem
+compartilhe o `.env`; use credenciais de teste durante a validação.
 
 ```sh
 docker compose config

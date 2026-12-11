@@ -12,10 +12,13 @@ public class CompraExpiracaoFallback {
     @Inject
     CompraPersistenceService compraPersistenceService;
 
+    @Inject
+    MercadoPagoPaymentService mercadoPagoPaymentService;
+
     @Scheduled(every = "5s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void expirarReservasVencidas() {
         for (Long compraId : compraPersistenceService.listarReservasVencidas(Instant.now())) {
-            compraPersistenceService.expirar(compraId);
+            mercadoPagoPaymentService.processarExpiracao(compraId);
         }
     }
 }

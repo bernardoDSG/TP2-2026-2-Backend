@@ -17,12 +17,16 @@ public class CompraServiceImpl implements CompraService {
     CompraPersistenceService persistenceService;
 
     @Inject
-    PixPayloadService pixPayloadService;
+    MercadoPagoPaymentService mercadoPagoPaymentService;
 
     @Override
     public CompraResponseDTO criar(Long carroId, String compradorSubject, String compradorEmail) {
-        pixPayloadService.verificarConfiguracao();
+        Long vencida = persistenceService.buscarReservaVencidaDoCarro(carroId, java.time.Instant.now());
+        if (vencida != null) {
+            mercadoPagoPaymentService.processarExpiracao(vencida);
+        }
         Compra compra = persistenceService.reservar(carroId, compradorSubject, compradorEmail);
+        compra = mercadoPagoPaymentService.prepararPagamento(compra.getId());
         return CompraResponseDTO.valueOf(compra);
     }
 
@@ -50,17 +54,19 @@ public class CompraServiceImpl implements CompraService {
 
     @Override
     public CompraAdminResponseDTO confirmar(Long id, String administradorSubject) {
-        return CompraAdminResponseDTO.valueOf(persistenceService.confirmar(id, administradorSubject));
+        return CompraAdminResponseDTO.valueOf(mercadoPagoPaymentService.confirmarPagamento(id));
     }
 
     @Override
     public CompraAdminResponseDTO cancelar(Long id, String administradorSubject) {
-        return CompraAdminResponseDTO.valueOf(persistenceService.cancelar(id, administradorSubject));
+        return CompraAdminResponseDTO.valueOf(
+                mercadoPagoPaymentService.cancelarReserva(id, administradorSubject, false));
     }
 
     @Override
     public CompraClienteResponseDTO cancelarPeloCliente(Long id, String compradorSubject) {
+        Compra compra = persistenceService.buscarAutorizada(id, compradorSubject, false);
         return CompraClienteResponseDTO.valueOf(
-                persistenceService.cancelarPeloCliente(id, compradorSubject));
+                mercadoPagoPaymentService.cancelarReserva(compra.getId(), compradorSubject, true));
     }
 }

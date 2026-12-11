@@ -32,8 +32,10 @@ public class CompraExpiracaoPublisher {
             OutgoingRabbitMQMetadata metadata = new OutgoingRabbitMQMetadata.Builder()
                     .withRoutingKey("reservation.expiration")
                     .build();
-            emitter.send(Message.of(evento.compraId().toString(), Metadata.of(metadata)))
-                    .ifNoItem().after(java.time.Duration.ofSeconds(3)).fail()
+            emitter.sendMessage(Message.of(evento.compraId().toString(), Metadata.of(metadata)))
+                    .ifNoItem().after(java.time.Duration.ofSeconds(3))
+                    .failWith(() -> new java.util.concurrent.TimeoutException(
+                            "RabbitMQ did not acknowledge the reservation expiration event."))
                     .onFailure().call(failure -> Uni.createFrom().item(() -> {
                         outboxService.registrarFalha(evento.id());
                         LOG.warnf("Falha ao publicar expiração da reserva %d: %s",

@@ -3,12 +3,17 @@ package br.unitins.resource;
 import br.unitins.dto.CompraRequestDTO;
 import br.unitins.dto.CompraResponseDTO;
 import br.unitins.service.CompraService;
+import br.unitins.dto.MercadoPagoWebhookDTO;
+import br.unitins.service.MercadoPagoPaymentService;
+import br.unitins.service.MercadoPagoWebhookSignatureValidator;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -17,6 +22,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @Path("/compras")
 @PermitAll
@@ -29,6 +35,45 @@ public class CompraResource {
 
     @Inject
     SecurityIdentity identity;
+
+    @Inject
+    MercadoPagoPaymentService mercadoPagoPaymentService;
+
+    @Inject
+    MercadoPagoWebhookSignatureValidator webhookSignatureValidator;
+
+    @ConfigProperty(name = "mercadopago.webhook-secret", defaultValue = "__UNCONFIGURED__")
+    String webhookSecret;
+
+    @POST
+    @Path("/webhook/mercado-pago")
+    @PermitAll
+    public Response receberWebhook(
+            MercadoPagoWebhookDTO payload,
+            @QueryParam("type") String queryType,
+            @QueryParam("data.id") String queryPaymentId,
+            @HeaderParam("x-signature") String signature,
+            @HeaderParam("x-request-id") String requestId) {
+        String bodyType = payload == null ? null : payload.type();
+        if (queryType != null && bodyType != null
+                && !queryType.equalsIgnoreCase(bodyType)) {
+            throw new jakarta.ws.rs.BadRequestException("Tipo de notificação divergente.");
+        }
+        if (!"payment".equalsIgnoreCase(queryType)
+                && !"payment".equalsIgnoreCase(bodyType)) {
+            return Response.ok().build();
+        }
+        String bodyPaymentId = payload == null || payload.data() == null ? null : payload.data().id();
+        if (queryPaymentId == null || queryPaymentId.isBlank()
+                || (bodyPaymentId != null && !queryPaymentId.equalsIgnoreCase(bodyPaymentId))) {
+            throw new jakarta.ws.rs.BadRequestException("Identificador de pagamento inválido.");
+        }
+        if (!webhookSignatureValidator.isValid(signature, requestId, queryPaymentId, webhookSecret)) {
+            throw new jakarta.ws.rs.NotAuthorizedException("Assinatura do webhook inválida.");
+        }
+        mercadoPagoPaymentService.receberNotificacao(queryPaymentId);
+        return Response.ok().build();
+    }
 
     @GET
     @Path("/minhas")

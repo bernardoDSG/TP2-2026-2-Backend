@@ -39,6 +39,15 @@ public class Compra extends DefaultEntity {
     @Column(name = "pix_copia_e_cola", columnDefinition = "text")
     private String pixCopiaECola;
 
+    @Column(name = "mercado_pago_payment_id", length = 64, unique = true)
+    private String mercadoPagoPaymentId;
+
+    @Column(name = "mercado_pago_status", length = 30)
+    private String mercadoPagoStatus;
+
+    @Column(name = "mercado_pago_aprovado_em")
+    private Instant mercadoPagoAprovadoEm;
+
     @Column(name = "criada_em", nullable = false)
     private Instant criadaEm = Instant.now();
 
@@ -65,6 +74,12 @@ public class Compra extends DefaultEntity {
     public void setPixTxid(String pixTxid) { this.pixTxid = pixTxid; }
     public String getPixCopiaECola() { return pixCopiaECola; }
     public void setPixCopiaECola(String pixCopiaECola) { this.pixCopiaECola = pixCopiaECola; }
+    public String getMercadoPagoPaymentId() { return mercadoPagoPaymentId; }
+    public void setMercadoPagoPaymentId(String mercadoPagoPaymentId) { this.mercadoPagoPaymentId = mercadoPagoPaymentId; }
+    public String getMercadoPagoStatus() { return mercadoPagoStatus; }
+    public void setMercadoPagoStatus(String mercadoPagoStatus) { this.mercadoPagoStatus = mercadoPagoStatus; }
+    public Instant getMercadoPagoAprovadoEm() { return mercadoPagoAprovadoEm; }
+    public void setMercadoPagoAprovadoEm(Instant mercadoPagoAprovadoEm) { this.mercadoPagoAprovadoEm = mercadoPagoAprovadoEm; }
     public Instant getCriadaEm() { return criadaEm; }
     public void setCriadaEm(Instant criadaEm) { this.criadaEm = criadaEm; }
     public Instant getExpiraEm() { return expiraEm; }

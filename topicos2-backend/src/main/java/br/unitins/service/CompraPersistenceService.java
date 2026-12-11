@@ -1,6 +1,7 @@
 package br.unitins.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -18,6 +19,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
@@ -37,8 +39,8 @@ public class CompraPersistenceService {
     @Inject
     CarroRepository carroRepository;
 
-    @Inject
-    PixPayloadService pixPayloadService;
+    @ConfigProperty(name = "pix.reservation.amount", defaultValue = "500.00")
+    String reservationAmount;
 
     @Transactional
     public Compra reservar(Long carroId, String compradorSubject, String compradorEmail) {
@@ -56,8 +58,9 @@ public class CompraPersistenceService {
         if (pendente != null) {
             Instant agora = Instant.now();
             if (pendente.getExpiraEm() != null && !pendente.getExpiraEm().isAfter(agora)) {
-                expirarReserva(pendente, carro, agora);
-                pendente = null;
+                throw new WebApplicationException(
+                        "A reserva venceu e o Mercado Pago está cancelando o pagamento.",
+                        Response.Status.CONFLICT);
             }
         }
         if (pendente != null) {
@@ -75,7 +78,7 @@ public class CompraPersistenceService {
         Compra compra = new Compra();
         String txid = "TP2" + UUID.randomUUID().toString().replace("-", "").substring(0, 22)
                 .toUpperCase(java.util.Locale.ROOT);
-        BigDecimal valorReserva = pixPayloadService.valorTaxaReserva();
+        BigDecimal valorReserva = valorTaxaReserva();
         compra.setPixTxid(txid);
         compra.setCompradorSubject(compradorSubject);
         compra.setCompradorEmail(compradorEmail);
@@ -85,7 +88,6 @@ public class CompraPersistenceService {
         Instant criadaEm = Instant.now();
         compra.setCriadaEm(criadaEm);
         compra.setExpiraEm(criadaEm.plus(DURACAO_RESERVA));
-        compra.setPixCopiaECola(pixPayloadService.gerarCodigo(valorReserva, txid));
         carro.setStatusVenda(StatusVenda.RESERVADO);
         compraRepository.persist(compra);
         compraRepository.flush();
@@ -93,6 +95,19 @@ public class CompraPersistenceService {
         evento.setCompra(compra);
         expiracaoOutboxRepository.persist(evento);
         return compra;
+    }
+
+    private BigDecimal valorTaxaReserva() {
+        try {
+            BigDecimal amount = new BigDecimal(reservationAmount.trim())
+                    .setScale(2, RoundingMode.UNNECESSARY);
+            if (amount.signum() <= 0) throw new NumberFormatException();
+            return amount;
+        } catch (RuntimeException exception) {
+            throw new WebApplicationException(
+                    "PIX_RESERVATION_AMOUNT deve ser um valor positivo com até duas casas decimais.",
+                    Response.Status.SERVICE_UNAVAILABLE);
+        }
     }
 
     @Transactional
@@ -107,6 +122,75 @@ public class CompraPersistenceService {
         Carro carro = buscarCarroBloqueado(compra);
         expirarReserva(compra, carro, Instant.now());
         return true;
+    }
+
+    @Transactional
+    public Long buscarReservaVencidaDoCarro(Long carroId, Instant agora) {
+        Compra compra = compraRepository.find(
+                        "carro.id = ?1 and status = ?2 and expiraEm is not null and expiraEm <= ?3 "
+                                + "order by expiraEm",
+                        carroId, StatusCompra.AGUARDANDO_PAGAMENTO, agora)
+                .firstResult();
+        return compra == null ? null : compra.getId();
+    }
+
+    @Transactional
+    public CompraPagamento buscarParaPagamento(Long compraId) {
+        Compra compra = compraRepository.findByIdOptional(compraId).orElse(null);
+        if (compra == null) return null;
+        return CompraPagamento.valueOf(compra);
+    }
+
+    @Transactional
+    public Compra registrarPagamentoMercadoPago(
+            Long compraId,
+            String paymentId,
+            String paymentStatus,
+            String qrCode) {
+        Compra compra = compraRepository.findByIdOptional(compraId, LockModeType.PESSIMISTIC_WRITE)
+                .orElseThrow(() -> new NotFoundException("Compra não encontrada."));
+        if (compra.getMercadoPagoPaymentId() != null
+                && !compra.getMercadoPagoPaymentId().equals(paymentId)) {
+            throw new WebApplicationException("A compra já está vinculada a outro pagamento.",
+                    Response.Status.CONFLICT);
+        }
+        compra.setMercadoPagoPaymentId(paymentId);
+        compra.setMercadoPagoStatus(paymentStatus);
+        if (qrCode != null && !qrCode.isBlank()
+                && compra.getStatus() == StatusCompra.AGUARDANDO_PAGAMENTO) {
+            compra.setPixCopiaECola(qrCode);
+        }
+        return compra;
+    }
+
+    @Transactional
+    public Compra confirmarPagamentoMercadoPago(Long compraId, String paymentId, Instant aprovadoEm) {
+        Compra compra = compraRepository.findByIdOptional(compraId, LockModeType.PESSIMISTIC_WRITE)
+                .orElseThrow(() -> new NotFoundException("Compra não encontrada."));
+        if (compra.getMercadoPagoPaymentId() != null
+                && !compra.getMercadoPagoPaymentId().equals(paymentId)) {
+            throw new WebApplicationException("O pagamento não corresponde à compra.",
+                    Response.Status.CONFLICT);
+        }
+        compra.setMercadoPagoPaymentId(paymentId);
+        compra.setMercadoPagoStatus("approved");
+        compra.setMercadoPagoAprovadoEm(aprovadoEm);
+        if (compra.getStatus() == StatusCompra.PAGA) return compra;
+        if (compra.getStatus() != StatusCompra.AGUARDANDO_PAGAMENTO) {
+            throw new WebApplicationException(
+                    "O pagamento foi aprovado após a reserva ser encerrada; é necessária reconciliação administrativa.",
+                    Response.Status.CONFLICT);
+        }
+        Carro carro = buscarCarroBloqueado(compra);
+        if (carro.getStatusVenda() != StatusVenda.RESERVADO) {
+            throw new WebApplicationException("O veículo não está mais reservado para esta compra.",
+                    Response.Status.CONFLICT);
+        }
+        compra.setStatus(StatusCompra.PAGA);
+        compra.setRevisadaPor("MERCADO_PAGO");
+        compra.setRevisadaEm(aprovadoEm == null ? Instant.now() : aprovadoEm);
+        carro.setStatusVenda(StatusVenda.VENDIDO);
+        return compra;
     }
 
     @Transactional
@@ -194,6 +278,7 @@ public class CompraPersistenceService {
         if (!compra.getCompradorSubject().equals(compradorSubject)) {
             throw new ForbiddenException("Esta reserva pertence a outro usuário.");
         }
+
         if (compra.getStatus() == StatusCompra.CANCELADA) return compra;
         if (compra.getStatus() != StatusCompra.AGUARDANDO_PAGAMENTO) {
             throw new WebApplicationException("Esta reserva não pode ser cancelada.",
@@ -209,6 +294,11 @@ public class CompraPersistenceService {
         return compra;
     }
 
+    @Transactional
+    public Compra buscarPorMercadoPagoPaymentId(String paymentId) {
+        return compraRepository.find("mercadoPagoPaymentId", paymentId).firstResult();
+    }
+
     private Carro buscarCarroBloqueado(Compra compra) {
         return carroRepository.findByIdOptional(compra.getCarro().getId(), LockModeType.PESSIMISTIC_WRITE)
                 .orElseThrow(() -> new NotFoundException("Carro da compra não encontrado."));
@@ -220,6 +310,33 @@ public class CompraPersistenceService {
         compra.setRevisadaEm(agora);
         if (carro.getStatusVenda() == StatusVenda.RESERVADO) {
             carro.setStatusVenda(StatusVenda.DISPONIVEL);
+        }
+    }
+
+    public record CompraPagamento(
+            Long id,
+            BigDecimal valor,
+            String compradorEmail,
+            String pixTxid,
+            String mercadoPagoPaymentId,
+            String mercadoPagoStatus,
+            String pixCopiaECola,
+            Instant criadaEm,
+            Instant expiraEm,
+            StatusCompra status) {
+
+        private static CompraPagamento valueOf(Compra compra) {
+            return new CompraPagamento(
+                    compra.getId(),
+                    compra.getValor(),
+                    compra.getCompradorEmail(),
+                    compra.getPixTxid(),
+                    compra.getMercadoPagoPaymentId(),
+                    compra.getMercadoPagoStatus(),
+                    compra.getPixCopiaECola(),
+                    compra.getCriadaEm(),
+                    compra.getExpiraEm(),
+                    compra.getStatus());
         }
     }
 }

@@ -38,6 +38,9 @@ class Compra <<Entity>> {
   status : StatusCompra
   pixTxid : String
   pixCopiaECola : String
+  mercadoPagoPaymentId : String
+  mercadoPagoStatus : String
+  mercadoPagoAprovadoEm : Instant
   criadaEm : Instant
   expiraEm : Instant
   revisadaEm : Instant
@@ -227,10 +230,14 @@ note right of Compra
   compradorSubject referencia o sub do Keycloak;
   o banco do e-commerce não armazena credenciais de pagamento.
   valor é o preço congelado no momento da compra.
-  pixTxid identifica o BR Code estático da compra.
-  revisadaPor e revisadaEm auditam a confirmação/cancelamento
-  administrativo após conferência manual do extrato.
-  Código Pix acessível apenas ao comprador autenticado ou ADMIN;
-  o QR não expira nem pode ser revogado.
+  pixTxid é a chave idempotente da cobrança.
+  mercadoPagoPaymentId identifica a cobrança externa;
+  mercadoPagoStatus e mercadoPagoAprovadoEm guardam
+  o estado autenticado e a aprovação do provedor.
+  O QR Pix dinâmico é acessível apenas ao comprador autenticado
+  ou ADMIN. O webhook assinado é conferido e o pagamento é
+  consultado pela API do Mercado Pago antes da confirmação.
+  Expiração/cancelamento só libera o veículo após confirmação
+  do cancelamento pelo provedor; se já aprovado, conclui a venda.
 end note
 @enduml

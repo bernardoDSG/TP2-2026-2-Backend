@@ -13,7 +13,7 @@ public class CompraExpiracaoConsumer {
     private static final Logger LOG = Logger.getLogger(CompraExpiracaoConsumer.class);
 
     @Inject
-    CompraPersistenceService compraPersistenceService;
+    MercadoPagoPaymentService mercadoPagoPaymentService;
 
     @Incoming("reservation-expired")
     @Blocking
@@ -25,6 +25,6 @@ public class CompraExpiracaoConsumer {
             LOG.errorf("Mensagem de expiração inválida recebida do RabbitMQ: %s", compraIdMessage);
             throw exception;
         }
-        compraPersistenceService.expirar(compraId);
+        mercadoPagoPaymentService.processarExpiracao(compraId);
     }
 }

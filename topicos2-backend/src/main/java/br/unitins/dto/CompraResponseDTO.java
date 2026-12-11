@@ -22,7 +22,9 @@ public record CompraResponseDTO(
                 compra.getValor(),
                 compra.getCarro().getMarca().getNome() + " " + compra.getCarro().getNome(),
                 compra.getPixTxid(),
-                compra.getPixCopiaECola(),
+                compra.getStatus() == br.unitins.model.StatusCompra.AGUARDANDO_PAGAMENTO
+                        ? compra.getPixCopiaECola()
+                        : null,
                 compra.getCriadaEm(),
                 compra.getExpiraEm());
     }
