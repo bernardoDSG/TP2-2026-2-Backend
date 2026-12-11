@@ -56,21 +56,17 @@ public class CompraPersistenceService {
             throw new WebApplicationException("Este carro não está disponível para compra.",
                     Response.Status.CONFLICT);
         }
-        if (carro.getPreco() == null || carro.getPreco().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new WebApplicationException("Este carro ainda não possui preço válido.",
-                    Response.Status.CONFLICT);
-        }
-
         Compra compra = new Compra();
         String txid = "TP2" + UUID.randomUUID().toString().replace("-", "").substring(0, 22)
                 .toUpperCase(java.util.Locale.ROOT);
+        BigDecimal valorReserva = pixPayloadService.valorTaxaReserva();
         compra.setPixTxid(txid);
         compra.setCompradorSubject(compradorSubject);
         compra.setCompradorEmail(compradorEmail);
         compra.setCarro(carro);
-        compra.setValor(carro.getPreco());
+        compra.setValor(valorReserva);
         compra.setStatus(StatusCompra.AGUARDANDO_PAGAMENTO);
-        compra.setPixCopiaECola(pixPayloadService.gerarCodigo(carro.getPreco(), txid));
+        compra.setPixCopiaECola(pixPayloadService.gerarCodigo(valorReserva, txid));
         carro.setStatusVenda(StatusVenda.RESERVADO);
         compraRepository.persist(compra);
         compraRepository.flush();
@@ -135,6 +131,28 @@ public class CompraPersistenceService {
         }
         compra.setStatus(StatusCompra.CANCELADA);
         compra.setRevisadaPor(administradorSubject);
+        compra.setRevisadaEm(Instant.now());
+        Carro carro = buscarCarroBloqueado(compra);
+        if (carro.getStatusVenda() == StatusVenda.RESERVADO) {
+            carro.setStatusVenda(StatusVenda.DISPONIVEL);
+        }
+        return compra;
+    }
+
+    @Transactional
+    public Compra cancelarPeloCliente(Long compraId, String compradorSubject) {
+        Compra compra = compraRepository.findByIdOptional(compraId, LockModeType.PESSIMISTIC_WRITE)
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada."));
+        if (!compra.getCompradorSubject().equals(compradorSubject)) {
+            throw new ForbiddenException("Esta reserva pertence a outro usuário.");
+        }
+        if (compra.getStatus() == StatusCompra.CANCELADA) return compra;
+        if (compra.getStatus() != StatusCompra.AGUARDANDO_PAGAMENTO) {
+            throw new WebApplicationException("Esta reserva não pode ser cancelada.",
+                    Response.Status.CONFLICT);
+        }
+        compra.setStatus(StatusCompra.CANCELADA);
+        compra.setRevisadaPor(compradorSubject);
         compra.setRevisadaEm(Instant.now());
         Carro carro = buscarCarroBloqueado(compra);
         if (carro.getStatusVenda() == StatusVenda.RESERVADO) {

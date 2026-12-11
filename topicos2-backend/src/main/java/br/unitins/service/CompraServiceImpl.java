@@ -57,4 +57,10 @@ public class CompraServiceImpl implements CompraService {
     public CompraAdminResponseDTO cancelar(Long id, String administradorSubject) {
         return CompraAdminResponseDTO.valueOf(persistenceService.cancelar(id, administradorSubject));
     }
+
+    @Override
+    public CompraClienteResponseDTO cancelarPeloCliente(Long id, String compradorSubject) {
+        return CompraClienteResponseDTO.valueOf(
+                persistenceService.cancelarPeloCliente(id, compradorSubject));
+    }
 }

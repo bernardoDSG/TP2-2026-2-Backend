@@ -26,7 +26,8 @@ O script valida Docker Compose e OpenSSL, cria `.env` apenas se ainda não
 existir, gera senhas fortes e prepara o arquivo de importação do Keycloak e a
 configuração S3. Os valores ficam em `.env` e `.local/`, ambos ignorados pelo
 Git. Revise `.env`; para habilitar o checkout, informe
-`PIX_RECEIVER_KEY`, `PIX_MERCHANT_NAME` e `PIX_MERCHANT_CITY` de uma conta Pix
+`PIX_RECEIVER_KEY`, `PIX_MERCHANT_NAME`, `PIX_MERCHANT_CITY` e, opcionalmente,
+`PIX_RESERVATION_AMOUNT` de uma conta Pix; o valor de reserva padrão é `500.00`
 autorizada. O QR Pix movimenta dinheiro real, não é um ambiente de teste.
 O valor padrão de `FRONTEND_CONTEXT` assume que as pastas dos repositórios
 Backend e Frontend ficam lado a lado; ajuste-o se estiverem em locais diferentes.

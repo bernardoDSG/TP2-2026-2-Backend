@@ -34,7 +34,7 @@ class Opcional <<Entity>> {
 class Compra <<Entity>> {
   compradorSubject : String
   compradorEmail : String
-  valor : BigDecimal
+  valor : BigDecimal <<taxa fixa de reserva>>
   status : StatusCompra
   pixTxid : String
   pixCopiaECola : String

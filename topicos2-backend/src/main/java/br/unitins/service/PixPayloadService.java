@@ -26,10 +26,27 @@ public class PixPayloadService {
     @ConfigProperty(name = "pix.merchant.city", defaultValue = NOT_CONFIGURED)
     String merchantCity;
 
+    @ConfigProperty(name = "pix.reservation.amount", defaultValue = "500.00")
+    String reservationAmount;
+
     public void verificarConfiguracao() {
         if (naoConfigurado(receiverKey) || naoConfigurado(merchantName) || naoConfigurado(merchantCity)) {
             throw new WebApplicationException(
                     "Pix indisponível: configure PIX_RECEIVER_KEY, PIX_MERCHANT_NAME e PIX_MERCHANT_CITY no backend.",
+                    Response.Status.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    public BigDecimal valorTaxaReserva() {
+        try {
+            BigDecimal amount = new BigDecimal(reservationAmount.trim()).setScale(2, RoundingMode.UNNECESSARY);
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException();
+            }
+            return amount;
+        } catch (RuntimeException exception) {
+            throw new WebApplicationException(
+                    "PIX_RESERVATION_AMOUNT deve ser um valor positivo com até duas casas decimais.",
                     Response.Status.SERVICE_UNAVAILABLE);
         }
     }

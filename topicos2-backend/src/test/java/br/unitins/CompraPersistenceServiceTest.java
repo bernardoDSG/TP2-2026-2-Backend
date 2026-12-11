@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +38,7 @@ class CompraPersistenceServiceTest {
 
         assertEquals(StatusCompra.AGUARDANDO_PAGAMENTO, pendente.getStatus());
         assertNotNull(pendente.getPixCopiaECola());
+        assertEquals(new BigDecimal("500.00"), pendente.getValor());
         assertEquals(StatusVenda.RESERVADO, carro.getStatusVenda());
 
         Compra paga = compraService.confirmar(pendente.getId(), "admin-teste");
@@ -58,6 +61,29 @@ class CompraPersistenceServiceTest {
         assertEquals(StatusVenda.DISPONIVEL, carro.getStatusVenda());
         assertEquals("admin-teste", cancelada.getRevisadaPor());
         assertNotNull(cancelada.getRevisadaEm());
+    }
+
+    @Test
+    @TestTransaction
+    void customerCanCancelOwnPendingReservationAndReleaseCar() {
+        Carro carro = carroRepository.find("nome", "Corolla").firstResult();
+        Compra pendente = compraService.reservar(carro.getId(), "cliente-dono", "dono@example.com");
+
+        Compra cancelada = compraService.cancelarPeloCliente(pendente.getId(), "cliente-dono");
+
+        assertEquals(StatusCompra.CANCELADA, cancelada.getStatus());
+        assertEquals(StatusVenda.DISPONIVEL, carro.getStatusVenda());
+        assertEquals("cliente-dono", cancelada.getRevisadaPor());
+    }
+
+    @Test
+    @TestTransaction
+    void customerCannotCancelAnotherCustomersReservation() {
+        Carro carro = carroRepository.find("nome", "Corolla").firstResult();
+        Compra pendente = compraService.reservar(carro.getId(), "cliente-dono", "dono@example.com");
+
+        assertThrows(jakarta.ws.rs.ForbiddenException.class,
+                () -> compraService.cancelarPeloCliente(pendente.getId(), "outro-cliente"));
     }
 
     @Test

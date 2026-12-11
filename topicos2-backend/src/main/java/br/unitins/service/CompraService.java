@@ -12,4 +12,5 @@ public interface CompraService {
     List<CompraAdminResponseDTO> listarParaAdministracao();
     CompraAdminResponseDTO confirmar(Long id, String administradorSubject);
     CompraAdminResponseDTO cancelar(Long id, String administradorSubject);
+    CompraClienteResponseDTO cancelarPeloCliente(Long id, String compradorSubject);
 }

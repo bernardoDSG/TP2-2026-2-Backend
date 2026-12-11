@@ -77,9 +77,14 @@ public class CompraResource {
 
     @POST
     @Path("/{id}/cancelar")
-    @RolesAllowed("ADMIN")
+    @RolesAllowed({ "ADMIN", "CLIENTE" })
     public Response cancelar(@PathParam("id") Long id) {
-        return Response.ok(compraService.cancelar(id, subject()))
+        if (identity.hasRole("ADMIN")) {
+            return Response.ok(compraService.cancelar(id, subject()))
+                    .header("Cache-Control", "no-store")
+                    .build();
+        }
+        return Response.ok(compraService.cancelarPeloCliente(id, subject()))
                 .header("Cache-Control", "no-store")
                 .build();
     }
