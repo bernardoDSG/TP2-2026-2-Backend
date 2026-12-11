@@ -1,7 +1,11 @@
 {
   "rabbit_version": "4.0.0",
   "users": [],
-  "vhosts": [],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
   "permissions": [],
   "parameters": [],
   "policies": [],

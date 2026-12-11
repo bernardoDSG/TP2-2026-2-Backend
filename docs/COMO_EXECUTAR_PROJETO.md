@@ -22,10 +22,10 @@ Inicialize a configuração local:
 bash deploy/scripts/setup-vps.sh
 ```
 
-O script valida Docker Compose e OpenSSL, cria `.env` apenas se ainda não
-existir, gera senhas fortes e prepara o arquivo de importação do Keycloak, a
-configuração S3 e as credenciais do RabbitMQ. Os valores ficam em `.env` e
-`.local/`, ambos ignorados pelo Git. Para habilitar o checkout, configure
+O script requer Docker Compose, OpenSSL e Node.js, cria `.env` apenas se ainda
+não existir, gera senhas fortes e prepara o arquivo de importação do Keycloak,
+a configuração S3 e as definições autenticadas do RabbitMQ. Os valores ficam em
+`.env` e `.local/`, ambos ignorados pelo Git. Para habilitar o checkout, configure
 `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` e
 `MERCADOPAGO_WEBHOOK_URL` em `.env`. A URL deve ser pública e HTTPS em produção,
 por exemplo `https://seu-dominio/api/compras/webhook/mercado-pago`. O valor da

@@ -3,9 +3,9 @@
 Este ambiente simula uma implantação de produção localmente. No Windows, use
 Docker Desktop com o mecanismo WSL2 habilitado. Os scripts Bash podem ser
 executados pelo Git Bash ou por uma distribuição Linux no WSL2, desde que
-Docker Compose e OpenSSL estejam disponíveis no `PATH`. Os repositórios Backend
-e Frontend devem estar lado a lado, ou `FRONTEND_CONTEXT` em `.env` deve apontar
-para `frontend-tp2`.
+Docker Compose, OpenSSL e Node.js estejam disponíveis no `PATH`. Os repositórios
+Backend e Frontend devem estar lado a lado, ou `FRONTEND_CONTEXT` em `.env` deve
+apontar para `frontend-tp2`.
 
 ## Preparar e subir
 
@@ -15,10 +15,11 @@ Na raiz do repositório Backend:
 bash deploy/scripts/setup-vps.sh
 ```
 
-O script valida Docker, Docker Compose e OpenSSL, cria `.env` sem sobrescrever
-uma configuração existente e gera senhas aleatórias. Também prepara a importação
-do realm e as credenciais S3. `.env`, `.local/`, backups e arquivos de chave
-estão ignorados pelo Git. Revise `.env`; para habilitar o checkout, configure
+O script valida Docker, Docker Compose, OpenSSL e Node.js, cria `.env` sem
+sobrescrever uma configuração existente e gera senhas aleatórias. Também prepara
+a importação do realm, as credenciais S3 e as definições autenticadas do
+RabbitMQ. `.env`, `.local/`, backups e arquivos de chave estão ignorados pelo
+Git. Revise `.env`; para habilitar o checkout, configure
 `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` e
 `MERCADOPAGO_WEBHOOK_URL` com credenciais da aplicação do Mercado Pago. Em
 produção a URL precisa ser pública e HTTPS, por exemplo

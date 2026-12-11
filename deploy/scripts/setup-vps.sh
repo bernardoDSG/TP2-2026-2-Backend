@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
-for command_name in docker openssl; do
+for command_name in docker openssl node; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     printf 'Required command not found: %s\n' "$command_name" >&2
     exit 1
@@ -60,6 +60,8 @@ client_secret="$(value_from_env KEYCLOAK_CLIENT_SECRET)"
 s3_access_key="$(value_from_env S3_ACCESS_KEY)"
 s3_secret_key="$(value_from_env S3_SECRET_KEY)"
 frontend_context="$(value_from_env FRONTEND_CONTEXT)"
+rabbitmq_user="$(value_from_env RABBITMQ_USER)"
+rabbitmq_password="$(value_from_env RABBITMQ_PASSWORD)"
 if [[ -z "$client_secret" || -z "$s3_access_key" || -z "$s3_secret_key" ]]; then
   echo "A required generated secret is missing from .env." >&2
   exit 1
@@ -75,12 +77,45 @@ if ! grep -q '__KEYCLOAK_CLIENT_SECRET__' "$realm_source"; then
   exit 1
 fi
 
-mkdir -p .local/keycloak-import .local/secrets
+if [[ -z "$rabbitmq_user" || -z "$rabbitmq_password" || "$rabbitmq_password" == "GENERATE" ]]; then
+  echo "A RabbitMQ username and generated password are required in .env." >&2
+  exit 1
+fi
+
+mkdir -p .local/keycloak-import .local/secrets .local/rabbitmq
 chmod 700 .local .local/secrets
+chmod 700 .local/rabbitmq
 chmod 755 .local/keycloak-import
 sed "s/__KEYCLOAK_CLIENT_SECRET__/${client_secret}/g" "$realm_source" \
   > .local/keycloak-import/ecommerce-realm.json
 chmod 644 .local/keycloak-import/ecommerce-realm.json
+node - deploy/rabbitmq/definitions.json .local/rabbitmq/definitions.json \
+  "$rabbitmq_user" "$rabbitmq_password" <<'NODE'
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+
+const [source, destination, username, password] = process.argv.slice(2);
+const definitions = JSON.parse(fs.readFileSync(source, 'utf8'));
+const salt = crypto.randomBytes(4);
+const hash = crypto.createHash('sha256').update(salt).update(password, 'utf8').digest();
+
+definitions.users = [{
+  name: username,
+  password_hash: Buffer.concat([salt, hash]).toString('base64'),
+  hashing_algorithm: 'rabbit_password_hashing_sha256',
+  tags: 'administrator',
+}];
+definitions.permissions = [{
+  user: username,
+  vhost: '/',
+  configure: '.*',
+  write: '.*',
+  read: '.*',
+}];
+
+fs.writeFileSync(destination, `${JSON.stringify(definitions, null, 2)}\n`, { mode: 0o600 });
+NODE
+chmod 600 .local/rabbitmq/definitions.json
 printf '{"identities":[{"name":"vps-backend","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}\n' \
   "$s3_access_key" "$s3_secret_key" > .local/secrets/seaweed-s3.json
 chmod 644 .local/secrets/seaweed-s3.json
