@@ -1,14 +1,18 @@
 package br.unitins.service;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import br.unitins.model.Carro;
 import br.unitins.model.Compra;
+import br.unitins.model.CompraExpiracaoOutbox;
 import br.unitins.model.StatusCompra;
 import br.unitins.model.StatusVenda;
 import br.unitins.repository.CarroRepository;
+import br.unitins.repository.CompraExpiracaoOutboxRepository;
 import br.unitins.repository.CompraRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -22,8 +26,13 @@ import jakarta.ws.rs.core.Response;
 @ApplicationScoped
 public class CompraPersistenceService {
 
+    private static final Duration DURACAO_RESERVA = Duration.ofMinutes(2);
+
     @Inject
     CompraRepository compraRepository;
+
+    @Inject
+    CompraExpiracaoOutboxRepository expiracaoOutboxRepository;
 
     @Inject
     CarroRepository carroRepository;
@@ -44,6 +53,13 @@ public class CompraPersistenceService {
         Compra pendente = compraRepository.find(
                 "carro.id = ?1 and status = ?2 order by criadaEm desc",
                 carroId, StatusCompra.AGUARDANDO_PAGAMENTO).firstResult();
+        if (pendente != null) {
+            Instant agora = Instant.now();
+            if (pendente.getExpiraEm() != null && !pendente.getExpiraEm().isAfter(agora)) {
+                expirarReserva(pendente, carro, agora);
+                pendente = null;
+            }
+        }
         if (pendente != null) {
             if (!pendente.getCompradorSubject().equals(compradorSubject)) {
                 throw new WebApplicationException("Este carro já está reservado para pagamento.",
@@ -66,11 +82,43 @@ public class CompraPersistenceService {
         compra.setCarro(carro);
         compra.setValor(valorReserva);
         compra.setStatus(StatusCompra.AGUARDANDO_PAGAMENTO);
+        Instant criadaEm = Instant.now();
+        compra.setCriadaEm(criadaEm);
+        compra.setExpiraEm(criadaEm.plus(DURACAO_RESERVA));
         compra.setPixCopiaECola(pixPayloadService.gerarCodigo(valorReserva, txid));
         carro.setStatusVenda(StatusVenda.RESERVADO);
         compraRepository.persist(compra);
         compraRepository.flush();
+        CompraExpiracaoOutbox evento = new CompraExpiracaoOutbox();
+        evento.setCompra(compra);
+        expiracaoOutboxRepository.persist(evento);
         return compra;
+    }
+
+    @Transactional
+    public boolean expirar(Long compraId) {
+        Compra compra = compraRepository.findByIdOptional(compraId, LockModeType.PESSIMISTIC_WRITE)
+                .orElse(null);
+        if (compra == null || compra.getStatus() != StatusCompra.AGUARDANDO_PAGAMENTO
+                || compra.getExpiraEm() == null || compra.getExpiraEm().isAfter(Instant.now())) {
+            return false;
+        }
+
+        Carro carro = buscarCarroBloqueado(compra);
+        expirarReserva(compra, carro, Instant.now());
+        return true;
+    }
+
+    @Transactional
+    public List<Long> listarReservasVencidas(Instant agora) {
+        return compraRepository.find(
+                        "status = ?1 and expiraEm is not null and expiraEm <= ?2 order by expiraEm",
+                        StatusCompra.AGUARDANDO_PAGAMENTO, agora)
+                .page(0, 100)
+                .list()
+                .stream()
+                .map(Compra::getId)
+                .toList();
     }
 
     @Transactional
@@ -164,5 +212,14 @@ public class CompraPersistenceService {
     private Carro buscarCarroBloqueado(Compra compra) {
         return carroRepository.findByIdOptional(compra.getCarro().getId(), LockModeType.PESSIMISTIC_WRITE)
                 .orElseThrow(() -> new NotFoundException("Carro da compra não encontrado."));
+    }
+
+    private void expirarReserva(Compra compra, Carro carro, Instant agora) {
+        compra.setStatus(StatusCompra.EXPIRADA);
+        compra.setRevisadaPor("SISTEMA");
+        compra.setRevisadaEm(agora);
+        if (carro.getStatusVenda() == StatusVenda.RESERVADO) {
+            carro.setStatusVenda(StatusVenda.DISPONIVEL);
+        }
     }
 }

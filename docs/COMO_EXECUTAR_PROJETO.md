@@ -5,7 +5,8 @@ e macOS, sem Docker. O catálogo e a administração funcionam sem conta de
 pagamento. O checkout usa um BR Code Pix estático gerado localmente; o pagamento
 vai diretamente à chave Pix Nubank PJ configurada no backend. A confirmação é
 manual por um administrador após conferir o extrato bancário. Não há API ou
-confirmação automática do Nubank.
+confirmação automática do Nubank. Reservas pendentes expiram após dois minutos;
+RabbitMQ agenda a expiração, com uma rotina periódica no banco como fallback.
 
 ## VPS local com Docker Compose
 
@@ -23,12 +24,14 @@ bash deploy/scripts/setup-vps.sh
 ```
 
 O script valida Docker Compose e OpenSSL, cria `.env` apenas se ainda não
-existir, gera senhas fortes e prepara o arquivo de importação do Keycloak e a
-configuração S3. Os valores ficam em `.env` e `.local/`, ambos ignorados pelo
+existir, gera senhas fortes e prepara o arquivo de importação do Keycloak, a
+configuração S3 e as credenciais do RabbitMQ. Os valores ficam em `.env` e `.local/`, ambos ignorados pelo
 Git. Revise `.env`; para habilitar o checkout, informe
 `PIX_RECEIVER_KEY`, `PIX_MERCHANT_NAME`, `PIX_MERCHANT_CITY` e, opcionalmente,
 `PIX_RESERVATION_AMOUNT` de uma conta Pix; o valor de reserva padrão é `500.00`
 autorizada. O QR Pix movimenta dinheiro real, não é um ambiente de teste.
+Se já existia um `.env`, execute o script novamente para adicionar a senha
+gerada do RabbitMQ sem substituir os valores locais existentes.
 O valor padrão de `FRONTEND_CONTEXT` assume que as pastas dos repositórios
 Backend e Frontend ficam lado a lado; ajuste-o se estiverem em locais diferentes.
 
@@ -40,12 +43,13 @@ docker compose up -d --build
 docker compose ps --all
 ```
 
-O único serviço publicado no host é o Nginx, na porta definida por `HTTP_PORT`
-(80 por padrão). PostgreSQL, Keycloak, SeaweedFS e backend permanecem na rede
-privada do Compose. O Nginx serve a SPA, redireciona `/api/*` ao backend e
+O único serviço publicado externamente é o Nginx, na porta definida por
+`HTTP_PORT` (80 por padrão). PostgreSQL, Keycloak, SeaweedFS e backend permanecem
+na rede privada do Compose; RabbitMQ fica disponível apenas em `127.0.0.1`
+nas portas 5672 e 15672 para desenvolvimento e administração local. O Nginx serve a SPA, redireciona `/api/*` ao backend e
 permite uploads de até 6 MiB na borda; a aplicação mantém o limite de arquivo
 de 5 MiB. O banco e as imagens ficam nos volumes nomeados `postgres_data` e
-`seaweed_data`.
+`seaweed_data` e `rabbitmq_data`.
 
 No primeiro início, o PostgreSQL cria os bancos da aplicação e do Keycloak;
 Flyway aplica `V1__initial_schema.sql` no banco da aplicação, inclusive os

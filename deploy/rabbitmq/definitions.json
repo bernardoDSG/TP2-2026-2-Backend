@@ -1,0 +1,66 @@
+{
+  "rabbit_version": "4.0.0",
+  "users": [],
+  "vhosts": [],
+  "permissions": [],
+  "parameters": [],
+  "policies": [],
+  "queues": [
+    {
+      "name": "reservation.expiration.delay",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 120000,
+        "x-dead-letter-exchange": "reservation.expiration.dlx",
+        "x-dead-letter-routing-key": "reservation.expired"
+      }
+    },
+    {
+      "name": "reservation.expired",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "reservation.expiration.schedule",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "reservation.expiration.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "reservation.expiration.schedule",
+      "vhost": "/",
+      "destination": "reservation.expiration.delay",
+      "destination_type": "queue",
+      "routing_key": "reservation.expiration",
+      "arguments": {}
+    },
+    {
+      "source": "reservation.expiration.dlx",
+      "vhost": "/",
+      "destination": "reservation.expired",
+      "destination_type": "queue",
+      "routing_key": "reservation.expired",
+      "arguments": {}
+    }
+  ]
+}

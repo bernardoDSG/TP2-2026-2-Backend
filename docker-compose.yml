@@ -95,6 +95,28 @@ services:
     networks:
       - private
 
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-tp2-backend}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-${APP_DB_PASSWORD}}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./deploy/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./deploy/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks:
+      - private
+
   backend:
     build:
       context: ./topicos2-backend
@@ -122,12 +144,18 @@ services:
       PIX_MERCHANT_NAME: ${PIX_MERCHANT_NAME}
       PIX_MERCHANT_CITY: ${PIX_MERCHANT_CITY}
       PIX_RESERVATION_AMOUNT: ${PIX_RESERVATION_AMOUNT:-500.00}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USER:-tp2-backend}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-${APP_DB_PASSWORD}}
     depends_on:
       postgres:
         condition: service_healthy
       keycloak-bootstrap:
         condition: service_healthy
       seaweedfs:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/q/health/ready"]
@@ -163,6 +191,7 @@ services:
 volumes:
   postgres_data:
   seaweed_data:
+  rabbitmq_data:
 
 secrets:
   seaweed_s3:

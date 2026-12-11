@@ -12,7 +12,8 @@ public record CompraResponseDTO(
         String carroNome,
         String pixTxid,
         String pixCopiaECola,
-        Instant criadaEm) {
+        Instant criadaEm,
+        Instant expiraEm) {
 
     public static CompraResponseDTO valueOf(Compra compra) {
         return new CompraResponseDTO(
@@ -22,6 +23,7 @@ public record CompraResponseDTO(
                 compra.getCarro().getMarca().getNome() + " " + compra.getCarro().getNome(),
                 compra.getPixTxid(),
                 compra.getPixCopiaECola(),
-                compra.getCriadaEm());
+                compra.getCriadaEm(),
+                compra.getExpiraEm());
     }
 }

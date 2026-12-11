@@ -42,6 +42,9 @@ public class Compra extends DefaultEntity {
     @Column(name = "criada_em", nullable = false)
     private Instant criadaEm = Instant.now();
 
+    @Column(name = "expira_em")
+    private Instant expiraEm;
+
     @Column(name = "revisada_em")
     private Instant revisadaEm;
 
@@ -64,6 +67,8 @@ public class Compra extends DefaultEntity {
     public void setPixCopiaECola(String pixCopiaECola) { this.pixCopiaECola = pixCopiaECola; }
     public Instant getCriadaEm() { return criadaEm; }
     public void setCriadaEm(Instant criadaEm) { this.criadaEm = criadaEm; }
+    public Instant getExpiraEm() { return expiraEm; }
+    public void setExpiraEm(Instant expiraEm) { this.expiraEm = expiraEm; }
     public Instant getRevisadaEm() { return revisadaEm; }
     public void setRevisadaEm(Instant revisadaEm) { this.revisadaEm = revisadaEm; }
     public String getRevisadaPor() { return revisadaPor; }

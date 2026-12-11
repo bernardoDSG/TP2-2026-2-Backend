@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import java.math.BigDecimal;
+import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +39,7 @@ class CompraPersistenceServiceTest {
 
         assertEquals(StatusCompra.AGUARDANDO_PAGAMENTO, pendente.getStatus());
         assertNotNull(pendente.getPixCopiaECola());
+        assertNotNull(pendente.getExpiraEm());
         assertEquals(new BigDecimal("500.00"), pendente.getValor());
         assertEquals(StatusVenda.RESERVADO, carro.getStatusVenda());
 
@@ -84,6 +86,24 @@ class CompraPersistenceServiceTest {
 
         assertThrows(jakarta.ws.rs.ForbiddenException.class,
                 () -> compraService.cancelarPeloCliente(pendente.getId(), "outro-cliente"));
+    }
+
+    @Test
+    @TestTransaction
+    void expiredReservationReleasesCarAndOldExpirationCannotReleaseNewReservation() {
+        Carro carro = carroRepository.find("nome", "Corolla").firstResult();
+        Compra vencida = compraService.reservar(carro.getId(), "cliente-antigo", "antigo@example.com");
+        vencida.setExpiraEm(Instant.now().minusSeconds(1));
+
+        assertTrue(compraService.expirar(vencida.getId()));
+        assertEquals(StatusCompra.EXPIRADA, vencida.getStatus());
+        assertEquals(StatusVenda.DISPONIVEL, carro.getStatusVenda());
+
+        Compra novaReserva = compraService.reservar(carro.getId(), "cliente-novo", "novo@example.com");
+
+        assertEquals(StatusCompra.AGUARDANDO_PAGAMENTO, novaReserva.getStatus());
+        assertFalse(compraService.expirar(vencida.getId()));
+        assertEquals(StatusVenda.RESERVADO, carro.getStatusVenda());
     }
 
     @Test

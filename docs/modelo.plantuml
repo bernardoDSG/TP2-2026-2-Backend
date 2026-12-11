@@ -39,9 +39,18 @@ class Compra <<Entity>> {
   pixTxid : String
   pixCopiaECola : String
   criadaEm : Instant
+  expiraEm : Instant
   revisadaEm : Instant
   revisadaPor : String
   carro : Carro
+}
+
+class CompraExpiracaoOutbox <<Entity>> {
+  compra : Compra
+  criadaEm : Instant
+  proximaTentativaEm : Instant
+  publicadaEm : Instant
+  tentativas : int
 }
 
 class CarroImagem <<Entity>> {
@@ -123,6 +132,7 @@ enum StatusCompra {
   AGUARDANDO_PAGAMENTO
   PAGA
   CANCELADA
+  EXPIRADA
 }
 
 enum TipoVaga {
@@ -166,6 +176,7 @@ class Vaga <<Entity>> {
 
 DefaultEntity <|-- Carro
 DefaultEntity <|-- Compra
+DefaultEntity <|-- CompraExpiracaoOutbox
 DefaultEntity <|-- CarroImagem
 DefaultEntity <|-- Categoria
 DefaultEntity <|-- Cliente
@@ -193,6 +204,7 @@ Vaga "0..1" --> "0..1" Carro : ocupação
 Carro ..> StatusUso
 Carro ..> StatusVenda
 Compra "0..*" --> "1" Carro : veículo comprado
+CompraExpiracaoOutbox "0..1" --> "1" Compra : evento de expiração
 Compra ..> StatusCompra
 Cor ..> Tonalidade
 Vaga ..> TipoVaga

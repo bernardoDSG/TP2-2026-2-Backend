@@ -49,6 +49,7 @@ set_env_if_generate KEYCLOAK_CLIENT_SECRET "$(openssl rand -hex 32)"
 set_env_if_generate INITIAL_ADMIN_PASSWORD "$(openssl rand -hex 32)"
 set_env_if_generate S3_ACCESS_KEY "$(openssl rand -hex 10)"
 set_env_if_generate S3_SECRET_KEY "$(openssl rand -hex 32)"
+set_env_if_generate RABBITMQ_PASSWORD "$(openssl rand -hex 32)"
 chmod 600 .env
 
 value_from_env() {

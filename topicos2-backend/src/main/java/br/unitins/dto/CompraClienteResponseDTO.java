@@ -11,7 +11,8 @@ public record CompraClienteResponseDTO(
         String status,
         BigDecimal valor,
         String carroNome,
-        Instant criadaEm) {
+        Instant criadaEm,
+        Instant expiraEm) {
 
     public static CompraClienteResponseDTO valueOf(Compra compra) {
         return new CompraClienteResponseDTO(
@@ -20,6 +21,7 @@ public record CompraClienteResponseDTO(
                 compra.getStatus().name(),
                 compra.getValor(),
                 compra.getCarro().getMarca().getNome() + " " + compra.getCarro().getNome(),
-                compra.getCriadaEm());
+                compra.getCriadaEm(),
+                compra.getExpiraEm());
     }
 }
